@@ -260,12 +260,12 @@ svg.i{width:18px;height:18px;flex:none}
    <div class="ct"><div><h3>Cash-flow</h3><div class="sm">Venituri și cheltuieli pe lună, toată familia</div></div><div class="seg2" id="rng"><button data-n="6">6 luni</button><button data-n="12">12 luni</button></div></div>
    <div class="inset">
     <div class="mn"><div class="mnav"><button id="prev" aria-label="Luna anterioară">‹</button><span id="mlabel" class="num"></span><button id="next" aria-label="Luna următoare">›</button></div></div>
-    <div><div class="lab"><i style="background:var(--g)"></i>Venituri total</div><div class="v num" id="kIn">0 lei</div><div class="split" id="kInS"></div></div>
-    <div><div class="lab"><i style="background:var(--o2)"></i>Cheltuieli total</div><div class="v num" id="kOut">0 lei</div><div class="split" id="kOutS"></div></div>
-    <div><div class="lab"><i style="background:var(--ink);height:3px;border-radius:2px"></i>Va rămâne</div><div class="v num" id="kNet">0 lei</div><div class="sm" id="kNetS"></div></div>
+    <div><div class="lab"><i style="background:var(--g)"></i>Au intrat</div><div class="v num in" id="kIn">0 lei</div><div class="sm">venituri primite luna asta</div></div>
+    <div><div class="lab"><i style="background:var(--o)"></i>Au ieșit</div><div class="v num" id="kOut">0 lei</div><div class="sm">cheltuieli și plăți făcute</div></div>
+    <div><div class="lab"><i style="background:var(--o2)"></i>De plătit</div><div class="v num" id="kNet" style="color:var(--o2)">0 lei</div><div class="sm" id="kNetS"></div></div>
    </div>
    <div class="chartbox"><svg id="chart" role="img" aria-label="Venituri și cheltuieli pe luni"></svg><div class="tip" id="tip"></div></div>
-   <div class="lg"><span><i style="background:var(--g)"></i>Salarii</span><span><i style="background:var(--g2)"></i>Alte venituri</span><span><i style="background:var(--o)"></i>Cheltuieli</span><span><svg width="18" height="4"><path d="M0 2h18" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>Rămâne</span></div>
+   <div class="lg"><span><i style="background:var(--g)"></i>Salarii</span><span><i style="background:var(--g2)"></i>Alte intrări</span><span><i style="background:var(--o)"></i>Cheltuieli</span></div>
   </div>
   <div class="card anim" style="align-self:stretch">
    <div class="ct"><div><h3>Bani disponibili</h3><div class="sm" id="cashSub">Toate conturile</div></div><button class="go" id="addAcc" aria-label="Adaugă cont"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -296,7 +296,7 @@ svg.i{width:18px;height:18px;flex:none}
  </div><div class="bar"><i id="pBar" style="width:0"></i></div></div>
  <div class="hgrid" style="margin-top:16px">
   <div class="anim"><div class="sec" style="margin-top:0">Plăți fixe</div><div class="card" style="padding:8px 12px"><div id="pOut"></div></div></div>
-  <div class="anim"><div class="sec" style="margin-top:0">Venituri</div><div class="card" style="padding:8px 12px"><div id="pIn"></div></div><button class="btn" id="addRec">+ Adaugă plată fixă sau venit</button></div>
+  <div class="anim"><button class="btn" id="addRec" style="margin-top:0">+ Adaugă plată fixă</button></div></div>
  </div>
 </section>
 
@@ -333,7 +333,7 @@ svg.i{width:18px;height:18px;flex:none}
 
 <div class="scrim" id="recSheet" aria-hidden="true"><form class="sheet" id="recForm" role="dialog" aria-modal="true" aria-labelledby="recTitle">
  <div class="grab"></div><h2 id="recTitle">Plată fixă</h2>
- <div class="tg"><button type="button" id="rOut" aria-pressed="true">Plată</button><button type="button" id="rIn" aria-pressed="false">Venit</button></div>
+ <div class="tg" hidden><button type="button" id="rOut" aria-pressed="true">Plată</button><button type="button" id="rIn" aria-pressed="false">Venit</button></div>
  <div class="fg" style="margin-top:8px">
   <div class="full"><label for="rName">Nume</label><input class="inp" id="rName" type="text" maxlength="50" required placeholder="ex. Rata ING, Salariu"></div>
   <div><label for="rAmt">Sumă (lei)</label><input class="inp" id="rAmt" type="number" inputmode="decimal" step="0.01" min="0" required></div>
@@ -398,7 +398,7 @@ const inMonth=k=>live().filter(([,t])=>t.date?.startsWith(k));
 function actual(k){let i=0,o=0;for(const[,t]of inMonth(k))t.type==='in'?i+=+t.amount||0:o+=+t.amount||0;return{i,o}}
 /* luna curenta si viitoare: veniturile si platile fixe inca nebifate intra ca asteptate */
 function pending(k){let pi=0,po=0;if(k<thisMk)return{pi,po};for(const[id,r]of Object.entries(S.rec)){if(r.from&&r.from>k)continue;if(r.onlyBill&&r.due?.[k]==null)continue;if(paidTx(id,k))continue;r.type==='in'?pi+=dueAmt(r,k):po+=dueAmt(r,k)}return{pi,po}}
-function sums(k){const a=actual(k),p=pending(k);return{i:a.i+p.pi,o:a.o+p.po,pi:p.pi,po:p.po}}
+function sums(k){const a=actual(k),p=pending(k);return{i:a.i,o:a.o,po:p.po}}
 function incBreak(k){const b={};for(const[,t]of inMonth(k))if(t.type==='in')b[t.cat]=(b[t.cat]||0)+(+t.amount);if(k>=thisMk)for(const[id,r]of Object.entries(S.rec))if(r.type==='in'&&!(r.from&&r.from>k)&&!paidTx(id,k))b[r.cat]=(b[r.cat]||0)+dueAmt(r,k);return b}
 const dimOf=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
 const recDay=(r,k)=>Math.min(+r.day||1,dimOf(k));
@@ -524,12 +524,8 @@ function acasa(anim){
  $('greet').textContent=(h<12?'Bună dimineața':h<18?'Bună ziua':'Bună seara')+(name?', '+name:'');
  const A=Object.entries(S.acc).sort((x,y)=>(+y[1].balance)-(+x[1].balance)),tot=A.reduce((s,[,x])=>s+(+x.balance||0),0),m=actual(thisMk),net=m.i-m.o,rv=revCount(),dn=DN[now.getDay()];
  $('greetS').innerHTML=`${dn[0].toUpperCase()+dn.slice(1)}, ${now.getDate()} ${MS[now.getMonth()]}`+(A.length?` · <b>${lei(tot)}</b> în ${A.length===1?'cont':A.length+' conturi'}`:'')+` · în ${ML[now.getMonth()].toLowerCase()} au intrat <b>${lei(m.i)}</b> și au ieșit <b>${lei(m.o)}</b> până acum`+(rv?`, cu <b>${rv}</b> ${rv===1?'plată':'plăți'} fără categorie.`:'.');
- countTo($('kIn'),a.i);countTo($('kOut'),a.o);countTo($('kNet'),a.i-a.o,v=>(v>.5?'+':v<-.5?'−':'')+lei(Math.abs(v)));
- const ra=actual(k);
- const split=(got,left,col,l1,l2)=>{const t=got+left;return `<div class="mb"><i style="width:${t?got/t*100:0}%;background:${col}"></i></div><div class="r"><span>${l1}</span><b class="num">${lei(got)}</b></div><div class="r"><span>${l2}</span><b class="num">${lei(left)}</b></div>`};
- $('kInS').innerHTML=split(ra.i,a.pi,'var(--g)','Primit','De primit');
- $('kOutS').innerHTML=split(ra.o,a.po,'var(--o2)','Plătit','De plătit');
- $('kNetS').textContent=a.pi||a.po?'după ce intră tot și plătești tot':'luna e încheiată';
+ countTo($('kIn'),a.i);countTo($('kOut'),a.o);countTo($('kNet'),a.po);
+ const np=recsFor(k,'out').filter(([id])=>!paidTx(id,k)).length;$('kNetS').textContent=k<thisMk?'luna e încheiată':np?`${np} ${np===1?'plată fixă rămasă':'plăți fixe rămase'}`:'totul e plătit';
  document.querySelectorAll('#rng button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===nMonths()));
  chart(anim);cash();homeChecks();
  const cs={};for(const[,t]of inMonth(k))if(t.type==='out')cs[t.cat]=(cs[t.cat]||0)+(+t.amount);const top=Object.entries(cs).sort((x,y)=>y[1]-x[1]).slice(0,7),mx=top[0]?.[1]||1;
@@ -563,7 +559,7 @@ function plati(){
  const k=curMk(),p=payStats(k);countTo($('pTot'),p.tot);countTo($('pDone'),p.done);countTo($('pLeft'),p.left);$('pBar').style.width=(p.tot?p.done/p.tot*100:0)+'%';
  $('pSub').innerHTML=p.R.length?`<b>${p.n} din ${p.R.length}</b> achitate. Bifezi când plătești; suma se poate schimba la bifare.`:'Adaugă ratele, creșa, abonamentele. Le bifezi lunar când le achiți.';
  $('pOut').innerHTML=p.R.length?p.R.map(([id,r])=>checkRow(id,r,k)).join(''):'<div class="empty">Nicio plată fixă încă.</div>';
- const I=recsFor(k,'in');$('pIn').innerHTML=I.length?I.map(([id,r])=>checkRow(id,r,k)).join(''):'<div class="empty">Adaugă salariile și alocațiile, ca să le bifezi când intră.</div>';
+
 }
 function cheltuieli(){
  const k=curMk(),q=norm($('topQ').value.trim());
@@ -583,7 +579,7 @@ function cheltuieli(){
 const nMonths=()=>rangeN||(innerWidth<1000?6:12);
 let shown=null,anim=0;
 function chart(animate){const n=nMonths(),ks=[];for(let i=n-1;i>=0;i--)ks.push(mk(cur.y,cur.m-i));
- const T={ks,s:ks.map(k=>incBreak(k)['Salariu']||0),i:ks.map(k=>sums(k).i),o:ks.map(k=>sums(k).o)};
+ const T={ks,s:ks.map(k=>inMonth(k).filter(([,t])=>t.type==='in'&&t.cat==='Salariu').reduce((a,[,t])=>a+(+t.amount),0)),i:ks.map(k=>sums(k).i),o:ks.map(k=>sums(k).o)};
  const same=shown&&shown.ks.join()===ks.join(),F=same?shown:{s:ks.map(()=>0),i:ks.map(()=>0),o:ks.map(()=>0)};
  cancelAnimationFrame(anim);const t0=performance.now(),dur=RM||(!animate&&same)?0:750;
  const L=(a,b,p)=>a.map((v,j)=>v+(b[j]-v)*p);
@@ -603,14 +599,11 @@ function draw(D){const svg=$('chart'),W=svg.clientWidth||600,H=svg.clientHeight|
   if(hs+ho>2)s+=`<rect x="${x(j)-bw/2}" y="${y0-hs-ho}" width="${bw}" height="4" rx="2" fill="${ho>0?'var(--g2)':'var(--g)'}" opacity="${op}"/>`;
   if(hx>0)s+=`<path d="M${x(j)-bw/2},${y0}h${bw}v${Math.max(0,hx-4)}q0,4 -4,4h${-(bw-8)}q-4,0 -4,-4z" fill="${j===sel?'var(--o2)':'var(--o)'}" opacity="${on?1:.75}"/>`;
   s+=`<text x="${x(j)}" y="${H-7}" text-anchor="middle" font-size="12" fill="${j===sel?'var(--g)':'var(--mut)'}" font-weight="${j===sel?600:400}">${MS[+k.slice(5)-1]}</text>`});
- const net=D.ks.map((k,j)=>D.i[j]-D.o[j]),pts=net.map((v,j)=>[x(j),y(Math.max(-M,Math.min(M,v)))]);
- s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" opacity=".75"/>`;
- pts.forEach(([px,py],j)=>s+=j===sel?`<circle cx="${px}" cy="${py}" r="6.5" fill="var(--ink)" stroke="var(--card)" stroke-width="2.5"/>`:`<circle cx="${px}" cy="${py}" r="4.5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>`);
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
 const ro=new ResizeObserver(()=>{if(view!=='acasa')return;if(shown&&shown.ks.length!==nMonths())chart(false);else if(shown)draw(shown)});ro.observe($('chart'));
 const idxAt=e=>{if(!geo)return -1;const r=$('chart').getBoundingClientRect(),j=Math.floor((e.clientX-r.left-geo.pl)/geo.cw);return j>=0&&j<geo.n?j:-1};
 $('chart').addEventListener('pointermove',e=>{const j=idxAt(e),tip=$('tip');if(j<0||!shown){tip.classList.remove('on');return}
- const k=shown.ks[j],a=sums(k),n=a.i-a.o;tip.innerHTML=`<b>${ML[+k.slice(5)-1]}</b><br>Intrări ${kf(a.i)} · ieșiri ${kf(a.o)}<br>Rămâne ${n>=0?'+':'−'}${kf(Math.abs(n))}`;
+ const k=shown.ks[j],a=sums(k),n=a.i-a.o;tip.innerHTML=`<b>${ML[+k.slice(5)-1]}</b><br>Au intrat ${kf(a.i)} · au ieșit ${kf(a.o)}`;
  const bx=$('chart').clientWidth,tx=Math.min(Math.max(geo.x(j)-60,0),bx-170);tip.style.left=tx+'px';tip.style.top='10px';tip.classList.add('on')});
 $('chart').addEventListener('pointerleave',()=>$('tip').classList.remove('on'));
 $('chart').addEventListener('click',e=>{const j=idxAt(e);if(j<0||!shown)return;const[y,m]=shown.ks[j].split('-').map(Number);cur={y,m};render(true)});
@@ -648,7 +641,7 @@ function payRec(rid){const r=S.rec[rid];if(!r)return;const k=curMk(),tid=recTid(
  if(t){const c={...t};del('tx',tid);toast('Debifat: '+r.name,()=>put('tx',tid,c));return}
  editId=null;recPay={rid,tid,member:r.member};$('txForm').reset();setType(r.type,r.cat);$('fAmt').value=dueAmt(r,k);$('fDate').value=k===thisMk?today:`${k}-${pad(recDay(r,k))}`;$('fNote').value=r.name;
  $('txTitle').textContent=r.name;$('fSave').textContent=r.type==='in'?'Bifează ca încasat':'Bifează ca achitat';$('fDel').hidden=true;openSheet('txSheet')}
-for(const id of['pOut','pIn'])$(id).addEventListener('click',e=>{const ed=e.target.closest('[data-rec]');if(ed)return editR(ed.dataset.rec);const p=e.target.closest('[data-pay]');if(p)payRec(p.dataset.pay)});
+for(const id of['pOut'])$(id).addEventListener('click',e=>{const ed=e.target.closest('[data-rec]');if(ed)return editR(ed.dataset.rec);const p=e.target.closest('[data-pay]');if(p)payRec(p.dataset.pay)});
 function setRType(t,cat){rtype=t;$('rOut').setAttribute('aria-pressed',t==='out');$('rIn').setAttribute('aria-pressed',t==='in');fillSel($('rCat'),CAT[t],cat)}
 $('rOut').onclick=()=>setRType('out');$('rIn').onclick=()=>setRType('in');
 $('addRec').onclick=()=>{editRec=null;$('recForm').reset();$('rDay').value=1;setRType('out');$('recTitle').textContent='Plată fixă nouă';$('rDel').hidden=true;openSheet('recSheet')};
