@@ -425,8 +425,18 @@ function parseNote(r){
  mer=(mer||'').replace(/\s+RO\s+\d+\b.*$/i,'').replace(/\s+\d{1,5}$/,'').replace(/\d+([.,]\d+)?\s*(ron|lei)/ig,'').replace(/\s+/g,' ').trim().slice(0,40);
  const cat=type==='in'?(catFor(all)&&CAT.in.includes(catFor(all))?catFor(all):'Alte venituri'):catFor(mer+' '+all);
  const dm=all.match(/\b(\d{2})\.(\d{2})\.(\d{2,4})\s+(\d{1,2}):(\d{2})/);const when=dm?`${dm[3].length===2?'20'+dm[3]:dm[3]}-${dm[2]}-${dm[1]}`:null;
- return{when,type,amount:Math.round(amount*100)/100,merchant:mer,cat:cat&&CAT[type].includes(cat)?cat:(type==='in'?'Alte venituri':'Altele'),review:type==='out'&&!cat};
+ const av=all.match(new RegExp('disponibil[a-z]*\\s*:?\\s*'+NUM+'\\s*(?:RON|LEI)','i')),cd=all.match(/card[^0-9*]{0,12}\*+\s?(\d{4})/i);
+ return{avail:av?toNum(av[1]):null,card:cd?cd[1]:null,when,type,amount:Math.round(amount*100)/100,merchant:mer,cat:cat&&CAT[type].includes(cat)?cat:(type==='in'?'Alte venituri':'Altele'),review:type==='out'&&!cat};
 }
+/* soldul din SMS ("Suma disponibila") actualizeaza contul cardului */
+async function syncAcc(card,avail,ts){if(avail==null||isNaN(avail))return;
+ let id=Object.keys(S.acc).find(k=>S.acc[k].card===card);
+ if(!id)id=Object.keys(S.acc).find(k=>!S.acc[k].card&&/\bbt\b|transilvania/.test(norm(S.acc[k].name)));
+ if(!id)id=Object.keys(S.acc).find(k=>!S.acc[k].card&&Object.keys(S.acc).length===1);
+ const a=id?S.acc[id]:null;if(a&&(a.balTs||0)>ts)return;
+ if(!id)id='card_'+(card||'bt');
+ const d=ymd(new Date(ts)),v=Math.round(avail*100)/100,hist=((a?.hist)||[]).filter(([x])=>x!==d);hist.push([d,v]);
+ await put('acc',id,{...(a||{name:'Card BT'+(card?' ***'+card:'')}),card:card||a?.card||null,balance:v,updated:d,balTs:ts,hist:hist.slice(-120)})}
 let proc=false;
 async function processInbox(){if(proc)return;proc=true;try{
  const{data,error}=await sb.from('inbox').select('*').eq('status','new').order('id').limit(50);if(error||!data)return;
@@ -447,6 +457,7 @@ async function processInbox(){if(proc)return;proc=true;try{
   if(p){const ts=Date.parse(r.created_at)||Date.now();
    const dup=Object.values(S.tx).some(t=>t.auto&&Math.abs(t.amount-p.amount)<.01&&norm(t.merchant)===norm(p.merchant)&&Math.abs((t.ts||0)-ts)<180000);
    if(!dup)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:p.when&&/^\d{4}-\d{2}-\d{2}$/.test(p.when)?p.when:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
+   if(p.avail!=null)await syncAcc(p.card,p.avail,ts);
    status=dup?'ignored':'done'}
   await sb.from('inbox').update({status}).eq('id',r.id).eq('status','new');
  }}finally{proc=false}if(view==='setari')inboxLog()}
@@ -672,9 +683,10 @@ function toast(msg,fn){const el=document.createElement('div');el.className='toas
 /* pornire */
 let started=false;
 const SMS1218=[['s261218_1925',127.80,'KAUFLAND','Mâncare',false],['s261218_1835',7.50,'APM 2','Altele',true],['s261218_1754',30.00,'MIRAMAGICA HERASTRAU','Ieșiri',false],['s261218_1728',38.99,'SIMIGERIA MATEI - DRUMUL','Mâncare',false]];
-async function seedSms(){const im=st().imported||{};if(im.sms1218)return;
+async function seedSms(){const im=st().imported||{};if(im.sms1218){if(!im.acc1218){await syncAcc('6722',2836.84,Date.parse('2026-12-18T19:25:00'));await saveSettings({...st(),imported:{...(st().imported||{}),acc1218:true}});toast('Soldul cardului BT: 2.836,84 lei')}return}
  for(const[id,amount,m,cat,rev]of SMS1218)if(!S.tx[id])await put('tx',id,{type:'out',amount,cat,member:'George',date:'2026-12-18',note:m,merchant:m,auto:true,review:rev,ts:Date.parse('2026-12-18T'+id.slice(8,10)+':'+id.slice(10,12)+':00')});
- await saveSettings({...st(),imported:{...im,sms1218:true}});toast('Am adăugat cele 4 plăți cu cardul de azi')}
+ await syncAcc('6722',2836.84,Date.parse('2026-12-18T19:25:00'));
+ await saveSettings({...st(),imported:{...im,sms1218:true,acc1218:true}});toast('Am adăugat plățile de azi și soldul cardului BT')}
 async function load(){
  for(const c of['tx','rec','acc']){const{data,error}=await sb.from(c).select('id,data');if(error){status('Eroare la încărcare: '+error.message);return}S[c]={};for(const r of data)S[c][r.id]=r.data}
  const{data:sd}=await sb.from('settings').select('data').eq('id','main').maybeSingle();S.settings=sd?.data||null;
