@@ -409,7 +409,7 @@ const recsFor=(k,tp)=>Object.entries(S.rec).filter(([id,r])=>(r.type==='in')===(
 
 /* notificari de plata -> tranzactii */
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const RULES={'kaufland':'Mâncare','mega image':'Mâncare','mega':'Mâncare','lidl':'Mâncare','carrefour':'Mâncare','auchan':'Mâncare','profi':'Mâncare','penny':'Mâncare','cora':'Mâncare','selgros':'Mâncare','metro':'Mâncare','freshful':'Mâncare','la doi pasi':'Mâncare','omv':'Transport','petrom':'Transport','mol':'Transport','rompetrol':'Transport','lukoil':'Transport','socar':'Transport','uber':'Transport','bolt':'Transport','stb':'Transport','metrorex':'Transport','enel':'Utilități','engie':'Utilități','e.on':'Utilități','eon':'Utilități','digi':'Utilități','orange':'Utilități','vodafone':'Utilități','telekom':'Utilități','apa nova':'Utilități','netflix':'Abonamente','spotify':'Abonamente','hbo':'Abonamente','disney':'Abonamente','youtube':'Abonamente','dm drogerie':'Sănătate','catena':'Sănătate','sensiblu':'Sănătate','help net':'Sănătate','dr.max':'Sănătate','dr max':'Sănătate','farmacia':'Sănătate','glovo':'Ieșiri','tazz':'Ieșiri','bolt food':'Ieșiri','mcdonald':'Ieșiri','kfc':'Ieșiri','starbucks':'Ieșiri','5 to go':'Ieșiri','emag':'Altele','dedeman':'Locuință','ikea':'Locuință','leroy merlin':'Locuință','hornbach':'Locuință','jysk':'Locuință','h&m':'Haine','zara':'Haine','pepco':'Haine','decathlon':'Haine','smyk':'Copii','noriel':'Copii'};
+const RULES={'kaufland':'Mâncare','mega image':'Mâncare','mega':'Mâncare','lidl':'Mâncare','carrefour':'Mâncare','auchan':'Mâncare','profi':'Mâncare','penny':'Mâncare','cora':'Mâncare','selgros':'Mâncare','metro':'Mâncare','freshful':'Mâncare','la doi pasi':'Mâncare','omv':'Transport','petrom':'Transport','mol':'Transport','rompetrol':'Transport','lukoil':'Transport','socar':'Transport','uber':'Transport','bolt':'Transport','stb':'Transport','metrorex':'Transport','enel':'Utilități','engie':'Utilități','e.on':'Utilități','eon':'Utilități','digi':'Utilități','orange':'Utilități','vodafone':'Utilități','telekom':'Utilități','apa nova':'Utilități','netflix':'Abonamente','spotify':'Abonamente','hbo':'Abonamente','disney':'Abonamente','youtube':'Abonamente','dm drogerie':'Sănătate','catena':'Sănătate','sensiblu':'Sănătate','help net':'Sănătate','dr.max':'Sănătate','dr max':'Sănătate','farmacia':'Sănătate','glovo':'Ieșiri','tazz':'Ieșiri','bolt food':'Ieșiri','mcdonald':'Ieșiri','kfc':'Ieșiri','starbucks':'Ieșiri','5 to go':'Ieșiri','simigeria':'Mâncare','luca':'Mâncare','paul':'Mâncare','miramagica':'Ieșiri','cinema':'Ieșiri','parcare':'Transport','parking':'Transport','emag':'Altele','dedeman':'Locuință','ikea':'Locuință','leroy merlin':'Locuință','hornbach':'Locuință','jysk':'Locuință','h&m':'Haine','zara':'Haine','pepco':'Haine','decathlon':'Haine','smyk':'Copii','noriel':'Copii'};
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function catFor(txt){const R={...RULES,...(st().rules||{})},n=norm(txt);let best=null;for(const k of Object.keys(R).sort((a,b)=>b.length-a.length)){if(new RegExp('(^|[^a-z0-9])'+reEsc(norm(k))+'($|[^a-z0-9])').test(n)){best=R[k];break}}return best}
 function toNum(r){let n=r.replace(/[\s\u00a0]/g,'');if(/,\d{1,2}$/.test(n))n=n.replace(/\./g,'').replace(',','.');else if(/\.\d{3}$/.test(n))n=n.replace(/\./g,'');else n=n.replace(/,/g,'');return parseFloat(n)}
@@ -422,9 +422,10 @@ function parseNote(r){
  const type=/(incasare|ai primit|primit|creditat|alimentare|transfer primit|rambursare|refund|salariu)/.test(n)&&!/(plata|platit|cumparare|achizitie)/.test(n)?'in':'out';
  let mer=(text.match(/(?:^|\s)(?:la|catre|către|at|to|comerciant:?|beneficiar:?)\s+([^,;\n]+?)(?=\s+(?:cu|in|în|pe|din|suma|valoare|a fost|card|sold|disponibil)\b|\.\s|[,;\n]|\.?\s*$)/i)||[])[1];
  if(!mer&&title&&!/(plat|tranzact|card|bt pay|home.?bank|banca|wallet|debit|credit|cont|notific)/.test(norm(title)))mer=title;
- mer=(mer||'').replace(/\d+([.,]\d+)?\s*(ron|lei)/ig,'').replace(/\s+/g,' ').trim().slice(0,40);
+ mer=(mer||'').replace(/\s+RO\s+\d+\b.*$/i,'').replace(/\s+\d{1,5}$/,'').replace(/\d+([.,]\d+)?\s*(ron|lei)/ig,'').replace(/\s+/g,' ').trim().slice(0,40);
  const cat=type==='in'?(catFor(all)&&CAT.in.includes(catFor(all))?catFor(all):'Alte venituri'):catFor(mer+' '+all);
- return{type,amount:Math.round(amount*100)/100,merchant:mer,cat:cat&&CAT[type].includes(cat)?cat:(type==='in'?'Alte venituri':'Altele'),review:type==='out'&&!cat};
+ const dm=all.match(/\b(\d{2})\.(\d{2})\.(\d{2,4})\s+(\d{1,2}):(\d{2})/);const when=dm?`${dm[3].length===2?'20'+dm[3]:dm[3]}-${dm[2]}-${dm[1]}`:null;
+ return{when,type,amount:Math.round(amount*100)/100,merchant:mer,cat:cat&&CAT[type].includes(cat)?cat:(type==='in'?'Alte venituri':'Altele'),review:type==='out'&&!cat};
 }
 let proc=false;
 async function processInbox(){if(proc)return;proc=true;try{
@@ -445,7 +446,7 @@ async function processInbox(){if(proc)return;proc=true;try{
   const p=parseNote(r);let status='ignored';
   if(p){const ts=Date.parse(r.created_at)||Date.now();
    const dup=Object.values(S.tx).some(t=>t.auto&&Math.abs(t.amount-p.amount)<.01&&norm(t.merchant)===norm(p.merchant)&&Math.abs((t.ts||0)-ts)<180000);
-   if(!dup)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
+   if(!dup)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:p.when&&/^\d{4}-\d{2}-\d{2}$/.test(p.when)?p.when:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
    status=dup?'ignored':'done'}
   await sb.from('inbox').update({status}).eq('id',r.id).eq('status','new');
  }}finally{proc=false}if(view==='setari')inboxLog()}
@@ -670,10 +671,14 @@ function toast(msg,fn){const el=document.createElement('div');el.className='toas
 
 /* pornire */
 let started=false;
+const SMS1218=[['s261218_1925',127.80,'KAUFLAND','Mâncare',false],['s261218_1835',7.50,'APM 2','Altele',true],['s261218_1754',30.00,'MIRAMAGICA HERASTRAU','Ieșiri',false],['s261218_1728',38.99,'SIMIGERIA MATEI - DRUMUL','Mâncare',false]];
+async function seedSms(){const im=st().imported||{};if(im.sms1218)return;
+ for(const[id,amount,m,cat,rev]of SMS1218)if(!S.tx[id])await put('tx',id,{type:'out',amount,cat,member:'George',date:'2026-12-18',note:m,merchant:m,auto:true,review:rev,ts:Date.parse('2026-12-18T'+id.slice(8,10)+':'+id.slice(10,12)+':00')});
+ await saveSettings({...st(),imported:{...im,sms1218:true}});toast('Am adăugat cele 4 plăți cu cardul de azi')}
 async function load(){
  for(const c of['tx','rec','acc']){const{data,error}=await sb.from(c).select('id,data');if(error){status('Eroare la încărcare: '+error.message);return}S[c]={};for(const r of data)S[c][r.id]=r.data}
  const{data:sd}=await sb.from('settings').select('data').eq('id','main').maybeSingle();S.settings=sd?.data||null;
- status('');render();processInbox();
+ status('');render();processInbox();seedSms();
 }
 function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
