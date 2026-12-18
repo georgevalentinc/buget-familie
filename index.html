@@ -856,8 +856,14 @@ let started=false;
 async function load(){
  for(const c of['tx','rec','acc']){const{data,error}=await sb.from(c).select('id,data');if(error){status('Eroare la încărcare: '+error.message);return}S[c]={};for(const r of data)S[c][r.id]=r.data}
  const{data:sd}=await sb.from('settings').select('data').eq('id','main').maybeSingle();S.settings=sd?.data||null;
- S.txLive=S.recLive=true;status('');render(false);processInbox();
+ S.txLive=S.recLive=true;status('');render(false);processInbox();importXls();
 }
+/* plati fixe din Buget.xlsx, adaugate o singura data */
+const XLS=[["xls01", "Rata apartament", 1550, "Locuință"], ["xls02", "Întreținere apartament", 740, "Locuință"], ["xls03", "Utilități (gaze și curent)", 400, "Utilități"], ["xls04", "Abonament Orange", 570, "Utilități"], ["xls05", "Abonament STB / Metrorex", 100, "Transport"], ["xls06", "Rata ING", 750, "Credite și carduri"], ["xls07", "Card cumpărături BT", 1600, "Credite și carduri"], ["xls08", "Netflix, PlayStation etc.", 220, "Abonamente"], ["xls09", "Creșă", 418, "Copii"], ["xls10", "Îngrijire Iustin", 400, "Copii"], ["xls11", "Pilonul III pensie", 150, "Economii"], ["xls12", "Asigurare Iustin", 220, "Economii"]];
+let xlsDone=false;
+async function importXls(){if(xlsDone||(st().imported||{}).xls)return;xlsDone=true;
+ for(const[id,name,amount,cat]of XLS)if(!S.rec[id])await put('rec',id,{name,amount,day:1,type:'out',cat,member:'Comun',from:'2027-01'});
+ await saveSettings({...st(),imported:{...(st().imported||{}),xls:true}});toast('Am adăugat '+XLS.length+' plăți fixe din Excel')}
 function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
  if(t==='settings'){if(p.new?.data)S.settings=p.new.data}else if(p.eventType==='DELETE'){delete S[t][p.old.id]}else if(p.new?.id)S[t][p.new.id]=p.new.data;
