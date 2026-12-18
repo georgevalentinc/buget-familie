@@ -491,7 +491,7 @@ function chart(animate){
 function nice(v){if(v<=0)return 1000;const e=10**Math.floor(Math.log10(v)),f=v/e;return(f<=1?1:f<=2?2:f<=4?4:f<=5?5:10)*e}
 function draw(D){
  const svg=$('chart'),W=svg.clientWidth||600,H=330,pl=48,pb=34,pt=8,n=D.ks.length;
- const mx=Math.max(...D.inc.map(r=>r.reduce((a,b)=>a+b,0)),...D.out,1),M=nice(mx*1.05);
+ const mx=Math.max(...D.inc.map(r=>r.reduce((a,b)=>a+b,0)),...D.out,1000),M=nice(mx*1.05);
  const y=v=>pt+(M-v)/(2*M)*(H-pt-pb),cw=(W-pl)/n,x=j=>pl+cw*j+cw/2,bw=Math.min(cw*.52,40),y0=y(0);
  const sel=D.ks.indexOf(curMk()),dark=document.body.classList.contains('dark');
  let s='';
