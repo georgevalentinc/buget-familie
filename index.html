@@ -436,10 +436,21 @@ async function syncAcc(card,avail,ts,bank='BT',who=''){if(avail==null||isNaN(ava
  if(!id)id='card_'+(card||bank.toLowerCase());
  const d=ymd(new Date(ts)),v=Math.round(avail*100)/100,hist=((a?.hist)||[]).filter(([x])=>x!==d);hist.push([d,v]);
  await put('acc',id,{...(a||{name:'Card '+bank+(card?' ***'+card:'')+(who&&who!=='Comun'?' · '+who:'')}),card:card||a?.card||null,balance:v,updated:d,balTs:ts,hist:hist.slice(-120)})}
+/* plata cu cardul care corespunde unei plati fixe o bifeaza singura */
+const RECKW=[[/curent|electric/,/\benel\b|\bppc\b|electrica|hidroelectrica|\bcez\b|energie/],[/gaz/,/engie|e\.?on|\bgaz|premier energy|distrigaz/],[/orange/,/orange/],[/intretinere/,/e-?bloc|asociatia|intretinere|\bap\b/],[/digi|internet/,/digi|\brcs\b/]];
+function matchRec(t){if(t.type==='in'||t.rec)return null;const k=t.date.slice(0,7),m=norm(t.merchant||t.note);const cand=[];
+ for(const[id,r]of Object.entries(S.rec)){if(r.type==='in'||(r.from&&r.from>k)||paidTx(id,k))continue;const rn=norm(r.name);
+  const kw=RECKW.find(([a])=>a.test(rn)),byKw=kw&&kw[1].test(m),byName=rn.split(/\s+/).some(w=>w.length>=4&&m.includes(w)),due=dueAmt(r,k),byAmt=Math.abs(due-t.amount)<.01;
+  if(byKw||byName)cand.push([id,3+(byAmt?1:0)]);else if(byAmt&&due>0)cand.push([id,1])}
+ cand.sort((a,b)=>b[1]-a[1]);if(!cand.length||(cand[0][1]===1&&cand.filter(c=>c[1]===1).length>1))return null;return cand[0][0]}
+async function linkRec(tid,t){const rid=matchRec(t);if(!rid)return false;const r=S.rec[rid],k=t.date.slice(0,7),nid=recTid(rid,k);
+ await put('tx',nid,{...t,cat:r.cat,rec:rid,review:false,note:r.name,merchant:t.merchant||t.note});if(tid!==nid)await del('tx',tid);toast('Bifat automat: '+r.name+' · '+lei(t.amount));return true}
+let linking=false;
+async function reconcile(){if(linking)return;linking=true;try{for(const[id,t]of Object.entries(S.tx))if(t.auto&&!t.rec&&!t.skipped&&t.date?.slice(0,7)>=thisMk)await linkRec(id,t)}finally{linking=false}}
 let proc=false;
 async function processInbox(){if(proc)return;proc=true;try{
  const{data,error}=await sb.from('inbox').select('*').eq('status','new').order('id').limit(50);if(error||!data)return;
- for(const r of data){
+ for(const r of data){let dupLinked=false;
   const nt=norm((r.app||'')+' '+(r.title||'')+' '+(r.text||''));
   const BILLS=[[/e-?bloc|intretinere|lista de plata/,/intretinere/,'Întreținere apartament','Locuință'],[/orange/,/orange/,'Abonament Orange','Utilități'],[/gaze naturale|\bgaz\b|engie|e\.?on|distrigaz|premier energy/,/gaz/,'Gaze naturale','Utilități'],[/\benel\b|\bppc\b|electrica|hidroelectrica|energie electrica|energia electrica|curent electric|\bcez\b/,/curent|electric/,'Curent electric','Utilități'],[/digi|rcs|vodafone|telekom/,/digi|vodafone|telekom|internet/,'Internet / TV','Utilități']];
   const bill=BILLS.find(([k])=>k.test(nt));
@@ -455,7 +466,8 @@ async function processInbox(){if(proc)return;proc=true;try{
   const p=parseNote(r);let status='ignored';
   if(p){const ts=Date.parse(r.created_at)||Date.now();
    const dup=Object.values(S.tx).some(t=>t.auto&&Math.abs(t.amount-p.amount)<.01&&norm(t.merchant)===norm(p.merchant)&&Math.abs((t.ts||0)-ts)<180000);
-   if(!dup)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:p.when&&/^\d{4}-\d{2}-\d{2}$/.test(p.when)?p.when:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
+   if(!dup){const nt0={type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:p.when&&/^\d{4}-\d{2}-\d{2}$/.test(p.when)?p.when:ymd(new Date(ts)),note:p.merchant||'Plată card',merchant:p.merchant,auto:true,review:p.review,ts};if(await linkRec('n_'+r.id,nt0))dupLinked=true}
+   if(!dup&&!dupLinked)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:p.when&&/^\d{4}-\d{2}-\d{2}$/.test(p.when)?p.when:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
    if(p.avail!=null){const nb=norm((r.app||'')+' '+(r.title||'')+' '+(r.text||''));await syncAcc(p.card,p.avail,ts,/\bing\b|ing bank|home.?bank/.test(nb)?'ING':'BT',r.member)}
    status=dup?'ignored':'done'}
   await sb.from('inbox').update({status}).eq('id',r.id).eq('status','new');
@@ -690,7 +702,7 @@ async function seedSms(){const im=st().imported||{};if(im.sms1218){if(!im.acc121
 async function load(){
  for(const c of['tx','rec','acc']){const{data,error}=await sb.from(c).select('id,data');if(error){status('Eroare la încărcare: '+error.message);return}S[c]={};for(const r of data)S[c][r.id]=r.data}
  const{data:sd}=await sb.from('settings').select('data').eq('id','main').maybeSingle();S.settings=sd?.data||null;
- status('');render();processInbox();seedSms();
+ status('');render();processInbox();seedSms();reconcile();
 }
 function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
