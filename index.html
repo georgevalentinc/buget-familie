@@ -519,7 +519,7 @@ async function processInbox(){if(proc)return;proc=true;try{
    const rid=Object.keys(S.rec).find(k=>bill[1].test(norm(S.rec[k].name)));let st2='ignored';
    let rid2=rid;if(m&&!rid2){rid2='bill_'+norm(bill[2]).replace(/[^a-z]+/g,'_');await put('rec',rid2,{name:bill[2],amount:0,day:new Date(Date.parse(r.created_at)||Date.now()).getDate(),type:'out',cat:bill[3],member:'Comun',onlyBill:true})}
    if(m&&rid2){const rid=rid2;const v=Math.round(toNum(m[1])*100)/100,mk=ymd(new Date(Date.parse(r.created_at)||Date.now())).slice(0,7),rr=S.rec[rid];
-    await put('rec',rid,{...rr,due:{...(rr.due||{}),[mk]:v}});toast(`${rr.name} pe ${ML[+mk.slice(5)-1].toLowerCase()}: ${lei(v)} (din notificare)`);st2='done'}
+    await put('rec',rid,{...rr,due:{...(rr.due||{}),[mk]:v},dueBill:{...(rr.dueBill||{}),[mk]:true}});toast(`${rr.name} pe ${ML[+mk.slice(5)-1].toLowerCase()}: ${lei(v)} (din notificare)`);st2='done'}
    await sb.from('inbox').update({status:st2}).eq('id',r.id).eq('status','new');continue}
   const p=parseNote(r);let status='ignored';
   if(p){const ts=Date.parse(r.created_at)||Date.now();
@@ -693,7 +693,7 @@ function checks(){
  {const totP=R.reduce((s,[,x])=>s+dueAmt(x),0),ach=R.reduce((s,[id])=>{const t=S.tx[`r_${id}_${thisMk}`];return s+(t&&!t.skipped?+t.amount:0)},0),ram=left.reduce((s,[,x])=>s+dueAmt(x),0);
  $('closeS').innerHTML=tot?`De plată ${lei(totP)} · Achitat <b style="color:var(--g);font-weight:500">${lei(ach)}</b> · Rămas <b style="color:${ram?'var(--o2)':'var(--g)'};font-weight:500">${lei(ram)}</b>`:'Adaugă rate, chirie, abonamente';}
  $('checks').innerHTML=tot?R.map(([id,x])=>{const t=S.tx[`r_${id}_${thisMk}`],ok=t&&!t.skipped,d=recDay(x,thisMk);
-  return `<button class="ck${ok?' done':''}" data-id="${esc(id)}"><span class="box">${ok?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span><span><b>${esc(x.name)}</b><span>${ok?'Plătit pe '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Scadent pe '+d+' · '+esc(x.member)}</span></span><span class="amt num">${lei(ok?t.amount:dueAmt(x))}${x.due?.[thisMk]!=null&&!ok?'<br><small style="color:var(--g)">din factură</small>':''}</span></button>`}).join(''):`<button class="bd" style="margin-top:6px" data-go="bani/recurente">＋ Adaugă plăți fixe</button>`;
+  return `<button class="ck${ok?' done':''}" data-id="${esc(id)}"><span class="box">${ok?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span><span><b>${esc(x.name)}</b><span>${ok?'Plătit pe '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Scadent pe '+d+' · '+esc(x.member)}</span></span><span class="amt num">${lei(ok?t.amount:dueAmt(x))}${!ok&&x.dueBill?.[thisMk]?'<br><small style="color:var(--g)">din factură</small>':!ok&&x.onlyBill?'<br><small class="mut">estimat</small>':''}</span></button>`}).join(''):`<button class="bd" style="margin-top:6px" data-go="bani/recurente">＋ Adaugă plăți fixe</button>`;
 }
 function nextIncome(){
  const I=Object.entries(S.rec).filter(([,r])=>r.type==='in');
