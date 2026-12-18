@@ -262,7 +262,7 @@ svg.i{width:18px;height:18px;flex:none}
     <div class="mn"><div class="mnav"><button id="prev" aria-label="Luna anterioară">‹</button><span id="mlabel" class="num"></span><button id="next" aria-label="Luna următoare">›</button></div></div>
     <div><div class="lab"><i style="background:var(--g)"></i>Venituri total</div><div class="v num" id="kIn">0 lei</div><div class="split" id="kInS"></div></div>
     <div><div class="lab"><i style="background:var(--o2)"></i>Cheltuieli total</div><div class="v num" id="kOut">0 lei</div><div class="split" id="kOutS"></div></div>
-    <div><div class="lab"><i style="background:var(--ink);height:3px;border-radius:2px"></i>Rămâne</div><div class="v num" id="kNet">0 lei</div><div class="sm" id="kNetS"></div></div>
+    <div><div class="lab"><i style="background:var(--ink);height:3px;border-radius:2px"></i>Va rămâne</div><div class="v num" id="kNet">0 lei</div><div class="sm" id="kNetS"></div></div>
    </div>
    <div class="chartbox"><svg id="chart" role="img" aria-label="Venituri și cheltuieli pe luni"></svg><div class="tip" id="tip"></div></div>
    <div class="lg"><span><i style="background:var(--g)"></i>Salarii</span><span><i style="background:var(--g2)"></i>Alte venituri</span><span><i style="background:var(--o)"></i>Cheltuieli</span><span><svg width="18" height="4"><path d="M0 2h18" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>Rămâne</span></div>
@@ -509,14 +509,14 @@ function sidebar(){
 function acasa(anim){
  const k=curMk(),a=sums(k),b=sums(mk(cur.y,cur.m-1)),h=now.getHours(),name=(st().who||{})[meEmail]||'';
  $('greet').textContent=(h<12?'Bună dimineața':h<18?'Bună ziua':'Bună seara')+(name?', '+name:'');
- const A=Object.entries(S.acc).sort((x,y)=>(+y[1].balance)-(+x[1].balance)),tot=A.reduce((s,[,x])=>s+(+x.balance||0),0),m=sums(thisMk),net=m.i-m.o,rv=revCount(),dn=DN[now.getDay()];
- $('greetS').innerHTML=`${dn[0].toUpperCase()+dn.slice(1)}, ${now.getDate()} ${MS[now.getMonth()]}`+(A.length?` · <b>${lei(tot)}</b> în ${A.length===1?'cont':A.length+' conturi'}`:'')+` · ${ML[now.getMonth()]} e pe ${net>=0?'plus':'minus'} cu <b>${lei(Math.abs(net))}</b> până acum`+(rv?`, cu <b>${rv}</b> ${rv===1?'plată':'plăți'} fără categorie.`:'.');
+ const A=Object.entries(S.acc).sort((x,y)=>(+y[1].balance)-(+x[1].balance)),tot=A.reduce((s,[,x])=>s+(+x.balance||0),0),m=actual(thisMk),net=m.i-m.o,rv=revCount(),dn=DN[now.getDay()];
+ $('greetS').innerHTML=`${dn[0].toUpperCase()+dn.slice(1)}, ${now.getDate()} ${MS[now.getMonth()]}`+(A.length?` · <b>${lei(tot)}</b> în ${A.length===1?'cont':A.length+' conturi'}`:'')+` · în ${ML[now.getMonth()].toLowerCase()} au intrat <b>${lei(m.i)}</b> și au ieșit <b>${lei(m.o)}</b> până acum`+(rv?`, cu <b>${rv}</b> ${rv===1?'plată':'plăți'} fără categorie.`:'.');
  countTo($('kIn'),a.i);countTo($('kOut'),a.o);countTo($('kNet'),a.i-a.o,v=>(v>.5?'+':v<-.5?'−':'')+lei(Math.abs(v)));
  const ra=actual(k);
  const split=(got,left,col,l1,l2)=>{const t=got+left;return `<div class="mb"><i style="width:${t?got/t*100:0}%;background:${col}"></i></div><div class="r"><span>${l1}</span><b class="num">${lei(got)}</b></div><div class="r"><span>${l2}</span><b class="num">${lei(left)}</b></div>`};
  $('kInS').innerHTML=split(ra.i,a.pi,'var(--g)','Primit','De primit');
  $('kOutS').innerHTML=split(ra.o,a.po,'var(--o2)','Plătit','De plătit');
- $('kNetS').textContent=a.i?`după toate plățile lunii (${Math.round((a.i-a.o)/a.i*100)}% din venituri)`:'—';
+ $('kNetS').textContent=a.pi||a.po?'după ce intră tot și plătești tot':'luna e încheiată';
  document.querySelectorAll('#rng button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===nMonths()));
  chart(anim);cash();homeChecks();
  const cs={};for(const[,t]of inMonth(k))if(t.type==='out')cs[t.cat]=(cs[t.cat]||0)+(+t.amount);const top=Object.entries(cs).sort((x,y)=>y[1]-x[1]).slice(0,7),mx=top[0]?.[1]||1;
