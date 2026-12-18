@@ -429,14 +429,13 @@ function parseNote(r){
  return{avail:av?toNum(av[1]):null,card:cd?cd[1]:null,when,type,amount:Math.round(amount*100)/100,merchant:mer,cat:cat&&CAT[type].includes(cat)?cat:(type==='in'?'Alte venituri':'Altele'),review:type==='out'&&!cat};
 }
 /* soldul din SMS ("Suma disponibila") actualizeaza contul cardului */
-async function syncAcc(card,avail,ts){if(avail==null||isNaN(avail))return;
+async function syncAcc(card,avail,ts,bank='BT',who=''){if(avail==null||isNaN(avail))return;
  let id=Object.keys(S.acc).find(k=>S.acc[k].card===card);
- if(!id)id=Object.keys(S.acc).find(k=>!S.acc[k].card&&/\bbt\b|transilvania/.test(norm(S.acc[k].name)));
- if(!id)id=Object.keys(S.acc).find(k=>!S.acc[k].card&&Object.keys(S.acc).length===1);
+ if(!id)id=Object.keys(S.acc).find(k=>!S.acc[k].card&&(bank==='ING'?/\bing\b/:/\bbt\b|transilvania/).test(norm(S.acc[k].name)));
  const a=id?S.acc[id]:null;if(a&&(a.balTs||0)>ts)return;
- if(!id)id='card_'+(card||'bt');
+ if(!id)id='card_'+(card||bank.toLowerCase());
  const d=ymd(new Date(ts)),v=Math.round(avail*100)/100,hist=((a?.hist)||[]).filter(([x])=>x!==d);hist.push([d,v]);
- await put('acc',id,{...(a||{name:'Card BT'+(card?' ***'+card:'')}),card:card||a?.card||null,balance:v,updated:d,balTs:ts,hist:hist.slice(-120)})}
+ await put('acc',id,{...(a||{name:'Card '+bank+(card?' ***'+card:'')+(who&&who!=='Comun'?' · '+who:'')}),card:card||a?.card||null,balance:v,updated:d,balTs:ts,hist:hist.slice(-120)})}
 let proc=false;
 async function processInbox(){if(proc)return;proc=true;try{
  const{data,error}=await sb.from('inbox').select('*').eq('status','new').order('id').limit(50);if(error||!data)return;
@@ -457,7 +456,7 @@ async function processInbox(){if(proc)return;proc=true;try{
   if(p){const ts=Date.parse(r.created_at)||Date.now();
    const dup=Object.values(S.tx).some(t=>t.auto&&Math.abs(t.amount-p.amount)<.01&&norm(t.merchant)===norm(p.merchant)&&Math.abs((t.ts||0)-ts)<180000);
    if(!dup)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:p.when&&/^\d{4}-\d{2}-\d{2}$/.test(p.when)?p.when:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
-   if(p.avail!=null)await syncAcc(p.card,p.avail,ts);
+   if(p.avail!=null){const nb=norm((r.app||'')+' '+(r.title||'')+' '+(r.text||''));await syncAcc(p.card,p.avail,ts,/\bing\b|ing bank|home.?bank/.test(nb)?'ING':'BT',r.member)}
    status=dup?'ignored':'done'}
   await sb.from('inbox').update({status}).eq('id',r.id).eq('status','new');
  }}finally{proc=false}if(view==='setari')inboxLog()}
