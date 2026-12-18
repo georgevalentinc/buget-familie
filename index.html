@@ -468,7 +468,7 @@ const DEF={members:['George','Soția','Comun'],budgets:{}};
 const S={tx:{},rec:{},acc:{},settings:null,txLive:false,recLive:false};
 const st=()=>S.settings||DEF;
 let cur={y:now.getFullYear(),m:now.getMonth()+1},memF='',typeF='',tab='tx';
-let type='out',editId=null,editRec=null,editAcc=null,db=null,mem=false;
+let recPay=null,type='out',editId=null,editRec=null,editAcc=null,db=null,mem=false;
 const curMk=()=>mk(cur.y,cur.m);
 try{if(localStorage.getItem('bf-dark')==='1')document.body.classList.add('dark')}catch{}
 
@@ -522,8 +522,7 @@ const recDay=(r,k)=>Math.min(+r.day||1,dimOf(k));
 const posting=new Set();
 function autoPost(){
  if(!mem&&!(S.txLive&&S.recLive))return;
- const d=now.getDate();
- for(const[rid,r]of Object.entries(S.rec)){const day=recDay(r,thisMk);if(day>d||(r.from&&r.from>thisMk))continue;postRec(rid,r,day)}
+ return; /* platile fixe nu se mai trec singure: le bifezi cand le achiti */
 }
 function postRec(rid,r,day){const id=`r_${rid}_${thisMk}`;if(S.tx[id]&&!S.tx[id].skipped||posting.has(id))return;posting.add(id);
  put('tx',id,{type:r.type,amount:+r.amount,cat:r.cat,member:r.member,date:`${thisMk}-${pad(day)}`,note:r.name,rec:rid,ts:Date.now()}).finally(()=>posting.delete(id))}
@@ -673,7 +672,8 @@ function checks(){
  $('ring').innerHTML=`<svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--card2)" stroke-width="7"/><circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${tot?c*done/tot:0} ${c}"/></svg><span class="num">${done}/${tot}</span>`;
  $('closeT').textContent=`Plățile din ${ML[now.getMonth()].toLowerCase()}`;
  const left=R.filter(([id])=>!(S.tx[`r_${id}_${thisMk}`]&&!S.tx[`r_${id}_${thisMk}`].skipped));
- $('closeS').textContent=tot?(left.length?`${left.length} rămase · ${lei(left.reduce((s,[,x])=>s+(+x.amount),0))}`:'Toate plătite'):'Adaugă rate, chirie, abonamente';
+ {const totP=R.reduce((s,[,x])=>s+(+x.amount),0),ach=R.reduce((s,[id])=>{const t=S.tx[`r_${id}_${thisMk}`];return s+(t&&!t.skipped?+t.amount:0)},0),ram=left.reduce((s,[,x])=>s+(+x.amount),0);
+ $('closeS').innerHTML=tot?`De plată ${lei(totP)} · Achitat <b style="color:var(--g);font-weight:500">${lei(ach)}</b> · Rămas <b style="color:${ram?'var(--o2)':'var(--g)'};font-weight:500">${lei(ram)}</b>`:'Adaugă rate, chirie, abonamente';}
  $('checks').innerHTML=tot?R.map(([id,x])=>{const t=S.tx[`r_${id}_${thisMk}`],ok=t&&!t.skipped,d=recDay(x,thisMk);
   return `<button class="ck${ok?' done':''}" data-id="${esc(id)}"><span class="box">${ok?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span><span><b>${esc(x.name)}</b><span>${ok?'Plătit pe '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Scadent pe '+d+' · '+esc(x.member)}</span></span><span class="amt num">${lei(x.amount)}</span></button>`}).join(''):`<button class="bd" style="margin-top:6px" data-go="bani/recurente">＋ Adaugă plăți fixe</button>`;
 }
@@ -726,7 +726,7 @@ function recView(){
  const R=Object.entries(S.rec).sort((a,b)=>(+a[1].day)-(+b[1].day));
  const o=R.filter(([,x])=>x.type!=='in').reduce((s,[,x])=>s+(+x.amount),0),i=R.filter(([,x])=>x.type==='in').reduce((s,[,x])=>s+(+x.amount),0);
  $('recSum').innerHTML=`<span>Ieșiri fixe <b>${lei(o)}</b></span><span>Intrări fixe <b class="gi">${lei(i)}</b></span><span>Rămân <b>${lei(i-o)}</b></span>`;
- $('recs').innerHTML=R.length?R.map(([id,x])=>`<button class="row" data-id="${esc(id)}"><span class="ico${x.type==='in'?' in':''}">${svgI(CI[x.cat])}</span><span class="t"><b>${esc(x.name)}</b><span>ziua ${+x.day} · ${esc(x.cat)} · ${esc(x.member)}</span></span><span class="a num${x.type==='in'?' in':''}">${x.type==='in'?'+':'−'}${lei2(x.amount)}</span></button>`).join(''):`<div class="empty">Adaugă rate, chirie, abonamente, facturi fixe și salarii. Se trec singure în fiecare lună.</div>`;
+ $('recs').innerHTML=R.length?R.map(([id,x])=>`<button class="row" data-id="${esc(id)}"><span class="ico${x.type==='in'?' in':''}">${svgI(CI[x.cat])}</span><span class="t"><b>${esc(x.name)}</b><span>ziua ${+x.day} · ${esc(x.cat)} · ${esc(x.member)}</span>${(()=>{if(x.from&&x.from>thisMk)return `<span class="cat in">Pornește din ${MS[+x.from.slice(5)-1]} ${x.from.slice(0,4)}</span>`;const t=S.tx[`r_${id}_${thisMk}`],ok=t&&!t.skipped;return `<span class="cat${ok?'':' in'}" data-pay="${esc(id)}">${ok?'✓ Achitat '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Bifează ca achitat'}</span>`})()}</span><span class="a num${x.type==='in'?' in':''}">${x.type==='in'?'+':'−'}${lei2(x.amount)}</span></button>`).join(''):`<div class="empty">Adaugă rate, chirie, abonamente și facturi fixe. Le bifezi în fiecare lună când le achiți.</div>`;
 }
 function accView(){
  const A=Object.entries(S.acc).sort((a,b)=>(+b[1].balance)-(+a[1].balance));
@@ -774,23 +774,24 @@ for(const id of['txSheet','recSheet','accSheet'])$(id).addEventListener('click',
 addEventListener('keydown',e=>{if(e.key==='Escape')['txSheet','recSheet','accSheet'].forEach(closeSheet)});
 function setType(t){type=t;$('tOut').setAttribute('aria-pressed',t==='out');$('tIn').setAttribute('aria-pressed',t==='in');fillSel($('fCat'),CAT[t])}
 $('tOut').onclick=()=>setType('out');$('tIn').onclick=()=>setType('in');
-function newTx(){editId=null;$('txForm').reset();setType('out');$('fDate').value=curMk()===thisMk?today:curMk()+'-01';if(memF)$('fMem').value=memF;$('txTitle').textContent='Tranzacție nouă';$('fSave').textContent='Adaugă';$('fDel').hidden=true;openSheet('txSheet')}
-$('addBtn').onclick=newTx;$('fCancel').onclick=()=>closeSheet('txSheet');
+function newTx(){editId=null;recPay=null;$('txForm').reset();setType('out');$('fDate').value=curMk()===thisMk?today:curMk()+'-01';if(memF)$('fMem').value=memF;$('txTitle').textContent='Tranzacție nouă';$('fSave').textContent='Adaugă';$('fDel').hidden=true;openSheet('txSheet')}
+$('addBtn').onclick=newTx;$('fCancel').onclick=()=>{recPay=null;closeSheet('txSheet')};
 function editTx(id){const t=S.tx[id];if(!t)return;editId=id;setType(t.type);$('fAmt').value=t.amount;$('fDate').value=t.date;$('fCat').value=t.cat;
  if(![...$('fMem').options].some(o=>o.value===t.member))$('fMem').insertAdjacentHTML('beforeend',`<option>${esc(t.member)}</option>`);
  $('fMem').value=t.member;$('fNote').value=t.note||'';$('txTitle').textContent='Modifică tranzacția';$('fSave').textContent='Salvează';$('fDel').hidden=false;openSheet('txSheet')}
 $('txForm').addEventListener('submit',e=>{e.preventDefault();
  const amt=parseFloat(String($('fAmt').value).replace(',','.'));if(!(amt>0))return;
- const was=!!editId,id=editId||uid(),old=S.tx[id];
+ const rp=recPay;recPay=null;
+ const was=!!editId,id=rp?rp.tid:(editId||uid()),old=S.tx[id];
  const data={type,amount:Math.round(amt*100)/100,cat:$('fCat').value,member:$('fMem').value,date:$('fDate').value||today,note:$('fNote').value.trim(),ts:old?.ts||Date.now()};
- if(old?.rec)data.rec=old.rec;
+ if(old?.rec)data.rec=old.rec;if(rp)data.rec=rp.rid;
  if(old?.auto){data.auto=true;data.merchant=old.merchant||'';data.review=false;
   const k=norm(old.merchant).replace(/[^a-z0-9& .]/g,' ').trim().split(/\s+/).slice(0,2).join(' ');
   if(k.length>=3&&(old.review||old.cat!==data.cat)&&data.type==='out'){const rules={...(st().rules||{}),[k]:data.cat};saveSettings({...st(),rules});
    for(const[oid,o]of Object.entries(S.tx))if(oid!==id&&o.review&&norm(o.merchant).startsWith(k))put('tx',oid,{...o,cat:data.cat,review:false})}}
  put('tx',id,data);
  const[y,m]=data.date.split('-').map(Number);cur={y,m};closeSheet('txSheet');$('txForm').reset();editId=null;
- toast(was?'Salvat':'Adăugat · '+lei(data.amount));render(true)});
+ toast(rp?'Achitat: '+data.note+' · '+lei(data.amount):was?'Salvat':'Adăugat · '+lei(data.amount));render(true)});
 $('fDel').onclick=()=>{const id=editId,t=S.tx[id];if(!t)return;const copy={...t};
  if(t.rec)put('tx',id,{...t,skipped:true});else del('tx',id);closeSheet('txSheet');editId=null;toast('Tranzacție ștearsă',()=>put('tx',id,{...copy,skipped:false}))};
 $('list').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)editTx(r.dataset.id)});
@@ -802,7 +803,7 @@ $('recForm').addEventListener('submit',e=>{e.preventDefault();
  const amt=parseFloat(String($('rAmt').value).replace(',','.'));if(!(amt>0))return;const id=editRec||uid();
  put('rec',id,{name:$('rName').value.trim(),amount:Math.round(amt*100)/100,day:Math.min(31,Math.max(1,+$('rDay').value||1)),type:$('rType').value,cat:$('rCat').value,member:$('rMem').value,from:S.rec[id]?.from||thisMk});
  closeSheet('recSheet');$('recForm').reset();editRec=null;toast('Plată recurentă salvată')});
-$('recs').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const id=r.dataset.id,x=S.rec[id];editRec=id;
+$('recs').addEventListener('click',e=>{const p=e.target.closest('[data-pay]');if(p){e.stopPropagation();return payRec(p.dataset.pay)}const r=e.target.closest('.row');if(!r)return;const id=r.dataset.id,x=S.rec[id];editRec=id;
  $('rName').value=x.name;$('rAmt').value=x.amount;$('rDay').value=x.day;$('rType').value=x.type;fillSel($('rCat'),CAT[x.type],x.cat);$('rMem').value=x.member;
  $('recTitle').textContent='Modifică plata recurentă';$('rDel').hidden=false;openSheet('recSheet')});
 $('rDel').onclick=()=>{const id=editRec,x=S.rec[id];if(!x)return;const c={...x};del('rec',id);closeSheet('recSheet');editRec=null;toast('Recurentă ștearsă',()=>put('rec',id,c))};
@@ -818,9 +819,12 @@ $('accFull').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)
 $('accList').addEventListener('click',e=>{if(e.target.id==='accFirst')return newAcc();const r=e.target.closest('.acc');if(r)editA(r.dataset.id)});
 $('goAcc').onclick=()=>location.hash='conturi';
 
-$('checks').addEventListener('click',e=>{const b=e.target.closest('.ck');if(!b)return;const id=b.dataset.id,r=S.rec[id],t=S.tx[`r_${id}_${thisMk}`];
- if(t&&!t.skipped)return editTx(`r_${id}_${thisMk}`);
- put('tx',`r_${id}_${thisMk}`,{type:r.type,amount:+r.amount,cat:r.cat,member:r.member,date:today,note:r.name,rec:id,ts:Date.now()});toast('Bifat: '+r.name)});
+function payRec(rid){const r=S.rec[rid];if(!r)return;const tid=`r_${rid}_${thisMk}`,t=S.tx[tid];
+ if(t&&!t.skipped){const copy={...t};del('tx',tid);toast('Debifat: '+r.name,()=>put('tx',tid,copy));return}
+ editId=null;recPay={rid,tid};$('txForm').reset();setType(r.type);$('fAmt').value=r.amount;$('fDate').value=today;fillSel($('fCat'),CAT[r.type],r.cat);
+ if(![...$('fMem').options].some(o=>o.value===r.member))$('fMem').insertAdjacentHTML('beforeend',`<option>${esc(r.member)}</option>`);
+ $('fMem').value=r.member;$('fNote').value=r.name;$('txTitle').textContent='Achitat: '+r.name;$('fSave').textContent='Bifează ca achitat';$('fDel').hidden=true;openSheet('txSheet')}
+$('checks').addEventListener('click',e=>{const b=e.target.closest('.ck');if(b)payRec(b.dataset.id)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 
 $('memChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;memF=c.dataset.m;home(true)});
@@ -861,9 +865,11 @@ async function load(){
 /* plati fixe din Buget.xlsx, adaugate o singura data */
 const XLS=[["xls01", "Rata apartament", 1550, "Locuință"], ["xls02", "Întreținere apartament", 740, "Locuință"], ["xls03", "Utilități (gaze și curent)", 400, "Utilități"], ["xls04", "Abonament Orange", 570, "Utilități"], ["xls05", "Abonament STB / Metrorex", 100, "Transport"], ["xls06", "Rata ING", 750, "Credite și carduri"], ["xls07", "Card cumpărături BT", 1600, "Credite și carduri"], ["xls08", "Netflix, PlayStation etc.", 220, "Abonamente"], ["xls09", "Creșă", 418, "Copii"], ["xls10", "Îngrijire Iustin", 400, "Copii"], ["xls11", "Pilonul III pensie", 150, "Economii"], ["xls12", "Asigurare Iustin", 220, "Economii"]];
 let xlsDone=false;
-async function importXls(){if(xlsDone||(st().imported||{}).xls)return;xlsDone=true;
- for(const[id,name,amount,cat]of XLS)if(!S.rec[id])await put('rec',id,{name,amount,day:1,type:'out',cat,member:'Comun',from:'2027-01'});
- await saveSettings({...st(),imported:{...(st().imported||{}),xls:true}});toast('Am adăugat '+XLS.length+' plăți fixe din Excel')}
+async function importXls(){const im=st().imported||{};if(xlsDone||im.xls2)return;xlsDone=true;let n=0;
+ for(const[id,name,amount,cat]of XLS){const r=S.rec[id];
+  if(!r&&!im.xls){await put('rec',id,{name,amount,day:1,type:'out',cat,member:'Comun'});n++}
+  else if(r&&r.from==='2027-01'){const{from,...rest}=r;await put('rec',id,rest);n++}}
+ await saveSettings({...st(),imported:{...im,xls:true,xls2:true}});if(n)toast('Plățile fixe din Excel sunt active din decembrie: bifează-le când le achiți')}
 function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
  if(t==='settings'){if(p.new?.data)S.settings=p.new.data}else if(p.eventType==='DELETE'){delete S[t][p.old.id]}else if(p.new?.id)S[t][p.new.id]=p.new.data;
