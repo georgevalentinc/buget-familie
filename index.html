@@ -84,6 +84,9 @@ svg.i{width:18px;height:18px;flex:none}
 .inset .mn{font-size:17px;font-weight:500}
 .lab{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}.lab i{width:9px;height:9px;border-radius:3px}
 .v{font-size:24px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+.split{margin-top:6px;display:grid;gap:3px;font-size:12.5px}
+.split .r{display:flex;justify-content:space-between;gap:10px;color:var(--mut)}.split .r b{font-weight:500;color:var(--ink)}
+.split .mb{height:5px;border-radius:3px;background:var(--card2);overflow:hidden;margin:2px 0 1px}.split .mb i{display:block;height:100%;border-radius:3px;transition:width .8s var(--ease)}
 .pill{display:inline-flex;align-items:center;gap:2px;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:500;white-space:nowrap}
 .pill.ok{background:color-mix(in srgb,var(--g) 15%,transparent);color:var(--g)}
 .pill.bad{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
@@ -167,7 +170,8 @@ svg.i{width:18px;height:18px;flex:none}
  .ph{margin:2px 0 14px}.ph h1{font-size:26px}.ph p{font-size:13px}
  .ph .acts .new,.ph .acts .bw{display:none}
  .hgrid{grid-template-columns:minmax(0,1fr);gap:12px}
- .inset{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.inset .mn{grid-column:1/-1}
+ .inset{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.inset .mn{grid-column:1/-1}.inset>div:last-child{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
+ .split .r{white-space:nowrap}
  .v{font-size:19px}
  #chart{height:240px}
  .filt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}.chip{flex:none}
@@ -256,8 +260,8 @@ svg.i{width:18px;height:18px;flex:none}
    <div class="ct"><div><h3>Cash-flow</h3><div class="sm">Venituri și cheltuieli pe lună, toată familia</div></div><div class="seg2" id="rng"><button data-n="6">6 luni</button><button data-n="12">12 luni</button></div></div>
    <div class="inset">
     <div class="mn"><div class="mnav"><button id="prev" aria-label="Luna anterioară">‹</button><span id="mlabel" class="num"></span><button id="next" aria-label="Luna următoare">›</button></div></div>
-    <div><div class="lab"><i style="background:var(--g)"></i>Venituri</div><div class="v num" id="kIn">0 lei</div><div class="sm" id="kInS"></div></div>
-    <div><div class="lab"><i style="background:var(--o2)"></i>Cheltuieli</div><div class="v num" id="kOut">0 lei</div><div class="sm" id="kOutS"></div></div>
+    <div><div class="lab"><i style="background:var(--g)"></i>Venituri total</div><div class="v num" id="kIn">0 lei</div><div class="split" id="kInS"></div></div>
+    <div><div class="lab"><i style="background:var(--o2)"></i>Cheltuieli total</div><div class="v num" id="kOut">0 lei</div><div class="split" id="kOutS"></div></div>
     <div><div class="lab"><i style="background:var(--ink);height:3px;border-radius:2px"></i>Rămâne</div><div class="v num" id="kNet">0 lei</div><div class="sm" id="kNetS"></div></div>
    </div>
    <div class="chartbox"><svg id="chart" role="img" aria-label="Venituri și cheltuieli pe luni"></svg><div class="tip" id="tip"></div></div>
@@ -497,10 +501,11 @@ function acasa(anim){
  const A=Object.entries(S.acc).sort((x,y)=>(+y[1].balance)-(+x[1].balance)),tot=A.reduce((s,[,x])=>s+(+x.balance||0),0),m=sums(thisMk),net=m.i-m.o,rv=revCount(),dn=DN[now.getDay()];
  $('greetS').innerHTML=`${dn[0].toUpperCase()+dn.slice(1)}, ${now.getDate()} ${MS[now.getMonth()]}`+(A.length?` · <b>${lei(tot)}</b> în ${A.length===1?'cont':A.length+' conturi'}`:'')+` · ${ML[now.getMonth()]} e pe ${net>=0?'plus':'minus'} cu <b>${lei(Math.abs(net))}</b> până acum`+(rv?`, cu <b>${rv}</b> ${rv===1?'plată':'plăți'} fără categorie.`:'.');
  countTo($('kIn'),a.i);countTo($('kOut'),a.o);countTo($('kNet'),a.i-a.o,v=>(v>.5?'+':v<-.5?'−':'')+lei(Math.abs(v)));
- const ib=incBreak(k),sal=ib['Salariu']||0,alo=ib['Alocație']||0,alt=a.i-sal-alo;
- $('kInS').textContent=a.i?[sal&&`salarii ${lei(sal)}`,alo&&`alocații ${lei(alo)}`,alt>.5&&`altele ${lei(alt)}`].filter(Boolean).join(' · ')+(a.pi?` (încă de încasat ${lei(a.pi)})`:''):'adaugă salariile în Plăți → Venituri';
- $('kOutS').innerHTML=a.po?`din care de plătit ${lei(a.po)}`:b.o?pct(a.o,b.o,true)+' față de '+MS[(cur.m+10)%12]:'—';
- $('kNetS').textContent=a.i?`după toate plățile · ${Math.round((a.i-a.o)/a.i*100)}% din venituri`:'—';
+ const ra=actual(k);
+ const split=(got,left,col,l1,l2)=>{const t=got+left;return `<div class="mb"><i style="width:${t?got/t*100:0}%;background:${col}"></i></div><div class="r"><span>${l1}</span><b class="num">${lei(got)}</b></div><div class="r"><span>${l2}</span><b class="num">${lei(left)}</b></div>`};
+ $('kInS').innerHTML=split(ra.i,a.pi,'var(--g)','Primit','De primit');
+ $('kOutS').innerHTML=split(ra.o,a.po,'var(--o2)','Plătit','De plătit');
+ $('kNetS').textContent=a.i?`după toate plățile lunii (${Math.round((a.i-a.o)/a.i*100)}% din venituri)`:'—';
  document.querySelectorAll('#rng button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===nMonths()));
  chart(anim);cash();homeChecks();
  const cs={};for(const[,t]of inMonth(k))if(t.type==='out')cs[t.cat]=(cs[t.cat]||0)+(+t.amount);const top=Object.entries(cs).sort((x,y)=>y[1]-x[1]).slice(0,7),mx=top[0]?.[1]||1;
