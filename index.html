@@ -642,7 +642,8 @@ $('addRec').onclick=()=>{editRec=null;$('recForm').reset();$('rDay').value=1;set
 function editR(id){const x=S.rec[id];if(!x)return;editRec=id;setRType(x.type,x.cat);$('rName').value=x.name;$('rAmt').value=x.amount;$('rDay').value=x.day;$('rBill').checked=!!x.onlyBill;$('recTitle').textContent='Modifică';$('rDel').hidden=false;openSheet('recSheet')}
 $('rCancel').onclick=()=>closeSheet('recSheet');
 $('recForm').addEventListener('submit',e=>{e.preventDefault();const amt=parseFloat(String($('rAmt').value).replace(',','.'));if(!(amt>=0))return;const id=editRec||uid(),old=S.rec[id]||{};
- put('rec',id,{...old,name:$('rName').value.trim(),amount:Math.round(amt*100)/100,day:Math.min(31,Math.max(1,+$('rDay').value||1)),type:rtype,cat:$('rCat').value,member:old.member||'Comun',onlyBill:$('rBill').checked});
+ const na=Math.round(amt*100)/100,k0=curMk(),due={...(old.due||{})};if(old.amount!==na||due[k0]!=null)due[k0]=na;
+ put('rec',id,{...old,due,name:$('rName').value.trim(),amount:na,day:Math.min(31,Math.max(1,+$('rDay').value||1)),type:rtype,cat:$('rCat').value,member:old.member||'Comun',onlyBill:$('rBill').checked});
  closeSheet('recSheet');editRec=null;toast('Salvat')});
 $('rDel').onclick=()=>{const id=editRec,x=S.rec[id];if(!x)return;const c={...x};del('rec',id);closeSheet('recSheet');editRec=null;toast('Șters: '+x.name,()=>put('rec',id,c))};
 
