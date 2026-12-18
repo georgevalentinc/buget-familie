@@ -507,7 +507,16 @@ function parseNote(r){
 let proc=false;
 async function processInbox(){if(proc)return;proc=true;try{
  const{data,error}=await sb.from('inbox').select('*').eq('status','new').order('id').limit(50);if(error||!data)return;
- for(const r of data){const p=parseNote(r);let status='ignored';
+ for(const r of data){
+  const nt=norm((r.app||'')+' '+(r.title||'')+' '+(r.text||''));
+  if(/e-?bloc|intretinere|lista de plata/.test(nt)&&!/(plata|platit).{0,40}(efectuat|confirmat|inregistrat)/.test(nt)){
+   const all=(r.title||'')+' \n '+(r.text||'');const NUM='(\\d{1,3}(?:[.\\s\u00a0]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+   const m=all.match(new RegExp('total[^0-9]{0,40}'+NUM+'\\s*(?:RON|LEI)','i'))||all.match(new RegExp(NUM+'\\s*(?:RON|LEI)\\b','i'));
+   const rid=Object.keys(S.rec).find(k=>/intretinere/.test(norm(S.rec[k].name)));let st2='ignored';
+   if(m&&rid){const v=Math.round(toNum(m[1])*100)/100,mk=ymd(new Date(Date.parse(r.created_at)||Date.now())).slice(0,7),rr=S.rec[rid];
+    await put('rec',rid,{...rr,due:{...(rr.due||{}),[mk]:v}});toast(`Întreținerea pe ${ML[+mk.slice(5)-1].toLowerCase()}: ${lei(v)} (din e-bloc)`);st2='done'}
+   await sb.from('inbox').update({status:st2}).eq('id',r.id).eq('status','new');continue}
+  const p=parseNote(r);let status='ignored';
   if(p){const ts=Date.parse(r.created_at)||Date.now();
    const dup=Object.values(S.tx).some(t=>t.auto&&Math.abs(t.amount-p.amount)<.01&&norm(t.merchant)===norm(p.merchant)&&Math.abs((t.ts||0)-ts)<180000);
    if(!dup)await put('tx','n_'+r.id,{type:p.type,amount:p.amount,cat:p.cat,member:r.member||'Comun',date:ymd(new Date(ts)),note:p.merchant||(p.type==='in'?'Încasare':'Plată card'),merchant:p.merchant,auto:true,review:p.review,ts});
@@ -519,6 +528,7 @@ async function inboxLog(){const{data}=await sb.from('inbox').select('id,created_
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function status(t){$('status').textContent=t||''}
 const dimOf=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
+const dueAmt=(r,k=thisMk)=>+(r.due?.[k]??r.amount);
 const recDay=(r,k)=>Math.min(+r.day||1,dimOf(k));
 
 const posting=new Set();
@@ -674,10 +684,10 @@ function checks(){
  $('ring').innerHTML=`<svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--card2)" stroke-width="7"/><circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${tot?c*done/tot:0} ${c}"/></svg><span class="num">${done}/${tot}</span>`;
  $('closeT').textContent=`Plățile din ${ML[now.getMonth()].toLowerCase()}`;
  const left=R.filter(([id])=>!(S.tx[`r_${id}_${thisMk}`]&&!S.tx[`r_${id}_${thisMk}`].skipped));
- {const totP=R.reduce((s,[,x])=>s+(+x.amount),0),ach=R.reduce((s,[id])=>{const t=S.tx[`r_${id}_${thisMk}`];return s+(t&&!t.skipped?+t.amount:0)},0),ram=left.reduce((s,[,x])=>s+(+x.amount),0);
+ {const totP=R.reduce((s,[,x])=>s+dueAmt(x),0),ach=R.reduce((s,[id])=>{const t=S.tx[`r_${id}_${thisMk}`];return s+(t&&!t.skipped?+t.amount:0)},0),ram=left.reduce((s,[,x])=>s+dueAmt(x),0);
  $('closeS').innerHTML=tot?`De plată ${lei(totP)} · Achitat <b style="color:var(--g);font-weight:500">${lei(ach)}</b> · Rămas <b style="color:${ram?'var(--o2)':'var(--g)'};font-weight:500">${lei(ram)}</b>`:'Adaugă rate, chirie, abonamente';}
  $('checks').innerHTML=tot?R.map(([id,x])=>{const t=S.tx[`r_${id}_${thisMk}`],ok=t&&!t.skipped,d=recDay(x,thisMk);
-  return `<button class="ck${ok?' done':''}" data-id="${esc(id)}"><span class="box">${ok?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span><span><b>${esc(x.name)}</b><span>${ok?'Plătit pe '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Scadent pe '+d+' · '+esc(x.member)}</span></span><span class="amt num">${lei(x.amount)}</span></button>`}).join(''):`<button class="bd" style="margin-top:6px" data-go="bani/recurente">＋ Adaugă plăți fixe</button>`;
+  return `<button class="ck${ok?' done':''}" data-id="${esc(id)}"><span class="box">${ok?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span><span><b>${esc(x.name)}</b><span>${ok?'Plătit pe '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Scadent pe '+d+' · '+esc(x.member)}</span></span><span class="amt num">${lei(ok?t.amount:dueAmt(x))}${x.due?.[thisMk]!=null&&!ok?'<br><small style="color:var(--g)">din e-bloc</small>':''}</span></button>`}).join(''):`<button class="bd" style="margin-top:6px" data-go="bani/recurente">＋ Adaugă plăți fixe</button>`;
 }
 function nextIncome(){
  const I=Object.entries(S.rec).filter(([,r])=>r.type==='in');
@@ -823,7 +833,7 @@ $('goAcc').onclick=()=>location.hash='conturi';
 
 function payRec(rid){const r=S.rec[rid];if(!r)return;const tid=`r_${rid}_${thisMk}`,t=S.tx[tid];
  if(t&&!t.skipped){const copy={...t};del('tx',tid);toast('Debifat: '+r.name,()=>put('tx',tid,copy));return}
- editId=null;recPay={rid,tid};$('txForm').reset();setType(r.type);$('fAmt').value=r.amount;$('fDate').value=today;fillSel($('fCat'),CAT[r.type],r.cat);
+ editId=null;recPay={rid,tid};$('txForm').reset();setType(r.type);$('fAmt').value=dueAmt(r);$('fDate').value=today;fillSel($('fCat'),CAT[r.type],r.cat);
  if(![...$('fMem').options].some(o=>o.value===r.member))$('fMem').insertAdjacentHTML('beforeend',`<option>${esc(r.member)}</option>`);
  $('fMem').value=r.member;$('fNote').value=r.name;$('txTitle').textContent='Achitat: '+r.name;$('fSave').textContent='Bifează ca achitat';$('fDel').hidden=true;openSheet('txSheet')}
 $('checks').addEventListener('click',e=>{const b=e.target.closest('.ck');if(b)payRec(b.dataset.id)});
