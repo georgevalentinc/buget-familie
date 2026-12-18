@@ -509,7 +509,7 @@ async function processInbox(){if(proc)return;proc=true;try{
  const{data,error}=await sb.from('inbox').select('*').eq('status','new').order('id').limit(50);if(error||!data)return;
  for(const r of data){
   const nt=norm((r.app||'')+' '+(r.title||'')+' '+(r.text||''));
-  const BILLS=[[/e-?bloc|intretinere|lista de plata/,/intretinere/],[/orange/,/orange/],[/enel|engie|e\.?on|electrica|gaze|curent electric/,/utilitat|gaz|curent/],[/digi|rcs|vodafone|telekom/,/digi|vodafone|telekom|internet|abonament/]];
+  const BILLS=[[/e-?bloc|intretinere|lista de plata/,/intretinere/],[/orange/,/orange/],[/gaze naturale|\bgaz\b|engie|e\.?on|distrigaz|premier energy/,/gaz/],[/\benel\b|\bppc\b|electrica|hidroelectrica|energie electrica|energia electrica|curent electric|\bcez\b/,/curent|electric/],[/digi|rcs|vodafone|telekom/,/digi|vodafone|telekom|internet|abonament/]];
   const bill=BILLS.find(([k])=>k.test(nt));
   const isBill=bill&&(/e-?bloc|orange|factur|de plata|scaden|emis|lista/.test(nt))&&!/(plata|platit|achitat).{0,40}(efectuat|confirmat|inregistrat|cu succes)/.test(nt)&&!/(bt pay|home.?bank|wallet)/.test(norm(r.app));
   if(isBill){
@@ -878,13 +878,17 @@ async function load(){
  S.txLive=S.recLive=true;status('');render(false);processInbox();importXls();
 }
 /* plati fixe din Buget.xlsx, adaugate o singura data */
-const XLS=[["xls01", "Rata apartament", 1550, "Locuință"], ["xls02", "Întreținere apartament", 740, "Locuință"], ["xls03", "Utilități (gaze și curent)", 400, "Utilități"], ["xls04", "Abonament Orange", 570, "Utilități"], ["xls05", "Abonament STB / Metrorex", 100, "Transport"], ["xls06", "Rata ING", 750, "Credite și carduri"], ["xls07", "Card cumpărături BT", 1600, "Credite și carduri"], ["xls08", "Netflix, PlayStation etc.", 220, "Abonamente"], ["xls09", "Creșă", 418, "Copii"], ["xls10", "Îngrijire Iustin", 400, "Copii"], ["xls11", "Pilonul III pensie", 150, "Economii"], ["xls12", "Asigurare Iustin", 220, "Economii"]];
+const XLS=[["xls01", "Rata apartament", 1550, "Locuință"], ["xls02", "Întreținere apartament", 740, "Locuință"], ["xls03", "Gaze naturale", 200, "Utilități"], ["xls13", "Curent electric", 200, "Utilități"], ["xls04", "Abonament Orange", 570, "Utilități"], ["xls05", "Abonament STB / Metrorex", 100, "Transport"], ["xls06", "Rata ING", 750, "Credite și carduri"], ["xls07", "Card cumpărături BT", 1600, "Credite și carduri"], ["xls08", "Netflix, PlayStation etc.", 220, "Abonamente"], ["xls09", "Creșă", 418, "Copii"], ["xls10", "Îngrijire Iustin", 400, "Copii"], ["xls11", "Pilonul III pensie", 150, "Economii"], ["xls12", "Asigurare Iustin", 220, "Economii"]];
 let xlsDone=false;
-async function importXls(){const im=st().imported||{};if(xlsDone||im.xls2)return;xlsDone=true;let n=0;
+async function splitUtil(){const im=st().imported||{};if(im.util2)return;const u=S.rec.xls03;
+ if(u&&/utilitat/.test(norm(u.name))){await put('rec','xls03',{...u,name:'Gaze naturale',amount:Math.round(u.amount/2)});
+  if(!S.rec.xls13)await put('rec','xls13',{name:'Curent electric',amount:Math.round(u.amount/2),day:u.day||1,type:'out',cat:'Utilități',member:'Comun'})}
+ await saveSettings({...st(),imported:{...(st().imported||{}),util2:true}})}
+async function importXls(){const im=st().imported||{};if(xlsDone||im.xls2){if(!im.util2){xlsDone=true;splitUtil()}return}xlsDone=true;let n=0;
  for(const[id,name,amount,cat]of XLS){const r=S.rec[id];
   if(!r&&!im.xls){await put('rec',id,{name,amount,day:1,type:'out',cat,member:'Comun'});n++}
   else if(r&&r.from==='2027-01'){const{from,...rest}=r;await put('rec',id,rest);n++}}
- await saveSettings({...st(),imported:{...im,xls:true,xls2:true}});if(n)toast('Plățile fixe din Excel sunt active din decembrie: bifează-le când le achiți')}
+ await saveSettings({...st(),imported:{...im,xls:true,xls2:true}});if(n)toast('Plățile fixe din Excel sunt active din decembrie: bifează-le când le achiți');await splitUtil()}
 function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'public'},p=>{const t=p.table;
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
  if(t==='settings'){if(p.new?.data)S.settings=p.new.data}else if(p.eventType==='DELETE'){delete S[t][p.old.id]}else if(p.new?.id)S[t][p.new.id]=p.new.data;
