@@ -547,7 +547,7 @@ function cash(){
  spark($('cashSpark'),A.length?days.map(d=>A.reduce((s,[,a])=>s+accAt(a,d),0)):[],'var(--ink)','color-mix(in srgb,var(--mut) 18%,transparent)');
  $('accList').innerHTML=A.length?A.map(([id,a],i)=>`<button class="row" data-acc="${esc(id)}"><span class="ic" style="border:0;background:none"><i style="width:11px;height:11px;border-radius:3px;background:${AC[i%AC.length]}"></i></span><span><b>${esc(a.name)}</b><span class="s">${a.updated?'actualizat '+(+a.updated.slice(8))+' '+MS[+a.updated.slice(5,7)-1]:''}</span></span><span class="a num">${lei(a.balance)}</span></button>`).join(''):'<div class="empty">Adaugă conturile (curent, economii) cu „+”.</div>';
  const ks=[1,2,3].map(i=>mk(now.getFullYear(),now.getMonth()+1-i)),avg=ks.reduce((s,k)=>s+actual(k).o,0)/3;
- $('cashFoot').hidden=!A.length;$('runway').innerHTML=avg?`Acoperă <b>${nf2.format(tot/avg).replace(/,00$/,'')} luni</b> de cheltuieli la ritmul ultimelor 3 luni`:'';
+ $('cashFoot').hidden=!A.length||!avg;$('runway').innerHTML=avg?`Acoperă <b>${nf2.format(tot/avg).replace(/,00$/,'')} luni</b> de cheltuieli la ritmul ultimelor 3 luni`:'';
 }
 function checkRow(id,r,k){const t=paidTx(id,k),ok=!!t,inc=r.type==='in';
  const sub=ok?(inc?'Încasat':'Achitat')+' pe '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'ziua '+recDay(r,k)+(r.dueBill?.[k]?' · factură venită':'');
