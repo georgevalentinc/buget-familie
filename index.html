@@ -391,7 +391,11 @@ const PEN='<svg class="i" style="width:15px;height:15px" viewBox="0 0 24 24" fil
 /* date */
 const live=()=>Object.entries(S.tx).filter(([,t])=>!t.skipped);
 const inMonth=k=>live().filter(([,t])=>t.date?.startsWith(k));
-function sums(k){let i=0,o=0;for(const[,t]of inMonth(k))t.type==='in'?i+=+t.amount||0:o+=+t.amount||0;return{i,o}}
+function actual(k){let i=0,o=0;for(const[,t]of inMonth(k))t.type==='in'?i+=+t.amount||0:o+=+t.amount||0;return{i,o}}
+/* luna curenta si viitoare: veniturile si platile fixe inca nebifate intra ca asteptate */
+function pending(k){let pi=0,po=0;if(k<thisMk)return{pi,po};for(const[id,r]of Object.entries(S.rec)){if(r.from&&r.from>k)continue;if(r.onlyBill&&r.due?.[k]==null)continue;if(paidTx(id,k))continue;r.type==='in'?pi+=dueAmt(r,k):po+=dueAmt(r,k)}return{pi,po}}
+function sums(k){const a=actual(k),p=pending(k);return{i:a.i+p.pi,o:a.o+p.po,pi:p.pi,po:p.po}}
+function incBreak(k){const b={};for(const[,t]of inMonth(k))if(t.type==='in')b[t.cat]=(b[t.cat]||0)+(+t.amount);if(k>=thisMk)for(const[id,r]of Object.entries(S.rec))if(r.type==='in'&&!(r.from&&r.from>k)&&!paidTx(id,k))b[r.cat]=(b[r.cat]||0)+dueAmt(r,k);return b}
 const dimOf=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
 const recDay=(r,k)=>Math.min(+r.day||1,dimOf(k));
 const dueAmt=(r,k)=>+(r.due?.[k]??r.amount);
@@ -493,10 +497,10 @@ function acasa(anim){
  const A=Object.entries(S.acc).sort((x,y)=>(+y[1].balance)-(+x[1].balance)),tot=A.reduce((s,[,x])=>s+(+x.balance||0),0),m=sums(thisMk),net=m.i-m.o,rv=revCount(),dn=DN[now.getDay()];
  $('greetS').innerHTML=`${dn[0].toUpperCase()+dn.slice(1)}, ${now.getDate()} ${MS[now.getMonth()]}`+(A.length?` · <b>${lei(tot)}</b> în ${A.length===1?'cont':A.length+' conturi'}`:'')+` · ${ML[now.getMonth()]} e pe ${net>=0?'plus':'minus'} cu <b>${lei(Math.abs(net))}</b> până acum`+(rv?`, cu <b>${rv}</b> ${rv===1?'plată':'plăți'} fără categorie.`:'.');
  countTo($('kIn'),a.i);countTo($('kOut'),a.o);countTo($('kNet'),a.i-a.o,v=>(v>.5?'+':v<-.5?'−':'')+lei(Math.abs(v)));
- const sal=inMonth(k).filter(([,t])=>t.type==='in'&&t.cat==='Salariu').reduce((s,[,t])=>s+(+t.amount),0);
- $('kInS').textContent=a.i?`${lei(sal)} salarii · ${lei(a.i-sal)} altele`:'nicio intrare';
- $('kOutS').innerHTML=b.o?pct(a.o,b.o,true)+' față de '+MS[(cur.m+10)%12]:'—';
- $('kNetS').textContent=a.i?`${Math.round((a.i-a.o)/a.i*100)}% din venituri`:'—';
+ const ib=incBreak(k),sal=ib['Salariu']||0,alo=ib['Alocație']||0,alt=a.i-sal-alo;
+ $('kInS').textContent=a.i?[sal&&`salarii ${lei(sal)}`,alo&&`alocații ${lei(alo)}`,alt>.5&&`altele ${lei(alt)}`].filter(Boolean).join(' · ')+(a.pi?` (încă de încasat ${lei(a.pi)})`:''):'adaugă salariile în Plăți → Venituri';
+ $('kOutS').innerHTML=a.po?`din care de plătit ${lei(a.po)}`:b.o?pct(a.o,b.o,true)+' față de '+MS[(cur.m+10)%12]:'—';
+ $('kNetS').textContent=a.i?`după toate plățile · ${Math.round((a.i-a.o)/a.i*100)}% din venituri`:'—';
  document.querySelectorAll('#rng button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===nMonths()));
  chart(anim);cash();homeChecks();
  const cs={};for(const[,t]of inMonth(k))if(t.type==='out')cs[t.cat]=(cs[t.cat]||0)+(+t.amount);const top=Object.entries(cs).sort((x,y)=>y[1]-x[1]).slice(0,7),mx=top[0]?.[1]||1;
@@ -514,7 +518,7 @@ function cash(){
  const days=[];for(let i=59;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);days.push(ymd(d))}
  spark($('cashSpark'),A.length?days.map(d=>A.reduce((s,[,a])=>s+accAt(a,d),0)):[],'var(--ink)','color-mix(in srgb,var(--mut) 18%,transparent)');
  $('accList').innerHTML=A.length?A.map(([id,a],i)=>`<button class="row" data-acc="${esc(id)}"><span class="ic" style="border:0;background:none"><i style="width:11px;height:11px;border-radius:3px;background:${AC[i%AC.length]}"></i></span><span><b>${esc(a.name)}</b><span class="s">${a.updated?'actualizat '+(+a.updated.slice(8))+' '+MS[+a.updated.slice(5,7)-1]:''}</span></span><span class="a num">${lei(a.balance)}</span></button>`).join(''):'<div class="empty">Adaugă conturile (curent, economii) cu „+”.</div>';
- const ks=[1,2,3].map(i=>mk(now.getFullYear(),now.getMonth()+1-i)),avg=ks.reduce((s,k)=>s+sums(k).o,0)/3;
+ const ks=[1,2,3].map(i=>mk(now.getFullYear(),now.getMonth()+1-i)),avg=ks.reduce((s,k)=>s+actual(k).o,0)/3;
  $('cashFoot').hidden=!A.length;$('runway').innerHTML=avg?`Acoperă <b>${nf2.format(tot/avg).replace(/,00$/,'')} luni</b> de cheltuieli la ritmul ultimelor 3 luni`:'';
 }
 function checkRow(id,r,k){const t=paidTx(id,k),ok=!!t,inc=r.type==='in';
@@ -550,7 +554,7 @@ function cheltuieli(){
 const nMonths=()=>rangeN||(innerWidth<1000?6:12);
 let shown=null,anim=0;
 function chart(animate){const n=nMonths(),ks=[];for(let i=n-1;i>=0;i--)ks.push(mk(cur.y,cur.m-i));
- const T={ks,s:ks.map(k=>inMonth(k).filter(([,t])=>t.type==='in'&&t.cat==='Salariu').reduce((a,[,t])=>a+(+t.amount),0)),i:ks.map(k=>sums(k).i),o:ks.map(k=>sums(k).o)};
+ const T={ks,s:ks.map(k=>incBreak(k)['Salariu']||0),i:ks.map(k=>sums(k).i),o:ks.map(k=>sums(k).o)};
  const same=shown&&shown.ks.join()===ks.join(),F=same?shown:{s:ks.map(()=>0),i:ks.map(()=>0),o:ks.map(()=>0)};
  cancelAnimationFrame(anim);const t0=performance.now(),dur=RM||(!animate&&same)?0:750;
  const L=(a,b,p)=>a.map((v,j)=>v+(b[j]-v)*p);
