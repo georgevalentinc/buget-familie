@@ -67,12 +67,26 @@ body.dark .ib.dk{background:var(--g);border-color:var(--g)}
 #status:empty{display:none}
 </style>
 <div class="scrim" id="login" style="align-items:center"><form class="sheet" id="loginForm" style="border-radius:28px;max-width:420px"><h2>Bugetul familiei</h2><p class="sm" style="margin:-6px 0 14px">Intră cu contul tău.</p><div class="fg"><div class="full"><label for="lEmail">Email</label><input class="inp" id="lEmail" type="email" autocomplete="username" required></div><div class="full"><label for="lPass">Parolă</label><input class="inp" id="lPass" type="password" autocomplete="current-password" required></div></div><p id="lErr" class="sm" style="color:var(--red)"></p><div class="sa"><button class="bd" type="submit">Intră</button></div></form></div>
+<nav class="rail" id="rail" aria-label="Meniu"></nav>
+<aside class="side" id="side">
+ <div class="sh"><div><h2 id="sTitle">Prezentare</h2><div class="sm" id="sSub"></div></div></div>
+ <div class="sl">Te așteaptă</div>
+ <button class="si" id="siRev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>De verificat<b id="nRev">0</b></button>
+ <a class="si" href="#recurente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Plăți rămase<b id="nRem">0</b></a>
+ <a class="si" href="#bugete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 3"/></svg>Bugete depășite<b id="nOver">0</b></a>
+ <a class="si" href="#conturi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Solduri de actualizat<b id="nOld">0</b></a>
+ <a class="si" href="#familie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 13h5l2 3h4l2-3h5"/></svg>Notificări telefon<b id="nInb">–</b></a>
+ <a class="sfoot" href="#recurente"><span class="r"><b id="sfT">Plățile lunii</b><span id="sfN" class="num">0/0</span></span><span class="segbar" id="sfBar"></span><span class="sm" id="sfS"></span></a>
+</aside>
 <header class="top">
+ <div class="crumb dsk"><span>Familie</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg><b id="crumbV">Prezentare</b></div>
+ <label class="sfield dsk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="topQ" type="search" placeholder="Caută magazine, categorii, persoane…" aria-label="Caută"><kbd>/</kbd></label>
  <div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17.5 7.5A7 7 0 1 0 17.5 16.5"/><path d="M9 12h9"/></svg></div>
  <h1 id="vTitle">Prezentare</h1>
- <button class="ib" id="searchBtn" aria-label="Caută"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+ <button class="ib mob" id="searchBtn" aria-label="Caută"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
  <button class="ib" id="themeBtn" aria-label="Schimbă tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
- <button class="ib dk" id="addBtn" aria-label="Adaugă tranzacție"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+ <button class="nb dsk" id="newBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nou</button>
+ <button class="ib dk mob" id="addBtn" aria-label="Adaugă tranzacție"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </header>
 
 <main class="wrap">
@@ -108,7 +122,9 @@ body.dark .pill.warn{color:#f1b277}
 .lg i{width:14px;height:14px;border-radius:4px}
 </style>
 <section class="view" id="v-home">
- <div class="card">
+ <div class="hero dsk"><div><h2 id="greet"></h2><p id="greetS"></p></div><div class="heroB"><button class="bw" data-go="conturi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Actualizează soldurile</button><button class="bd gr" data-go="bani/recurente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plăți fixe</button></div></div>
+ <div class="card cf">
+  <div class="cfh"><div><h3>Cash-flow</h3><div class="sm">Intrări și ieșiri pe lună, pe toată familia</div></div><div class="seg2" id="rng"><button data-n="6">6 luni</button><button data-n="12">12 luni</button></div></div>
   <div class="chips" id="memChips" role="group" aria-label="Membru"></div>
   <div class="mcard">
    <div class="mhead"><h2 id="mTitle" class="num"></h2><div class="ar"><button id="prev" aria-label="Luna anterioară">‹</button><button id="next" aria-label="Luna următoare">›</button></div></div>
@@ -149,9 +165,7 @@ body.dark .pill.warn{color:#f1b277}
 .tile svg.sp{width:46%;height:46px}
 @media(min-width:1100px){.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}}
 </style>
- <div class="cols">
- <div>
- <div class="card">
+ <div class="card cashc">
   <div class="ch"><div><h3>Bani disponibili</h3><div class="sm" id="cashSub">Toate conturile</div></div><button class="go" id="goAcc" aria-label="Conturi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>
   <div class="cash num"><span id="cashTot">–</span><span id="cashPill"></span></div>
   <div class="sm num" id="cashVs"></div>
@@ -165,7 +179,6 @@ body.dark .pill.warn{color:#f1b277}
   <button class="tile" style="background:var(--mint)" data-go="bani/bugete"><span class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l5 5"/></svg>Buget folosit</span><span class="tv num" id="tBud">–</span><span class="tf"><span id="tBudS"></span><span>→</span></span></button>
   <button class="tile" style="background:var(--tan)" data-go="bani"><span class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Cheltuieli · 7 zile</span><span class="tv num" id="t7">0 lei</span><span class="tf"><span id="t7S"></span><svg class="sp" id="t7Sp" preserveAspectRatio="none"></svg></span></button>
   <button class="tile" style="background:var(--yel)" data-go="familie"><span class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>Economisit</span><span class="tv num" id="tSav">–</span><span class="tf" id="tSavS"></span></button>
- </div>
  </div>
 
 <style>
@@ -194,8 +207,7 @@ body.dark .bd{background:var(--g)}
 body.dark .badge{color:#f1b277}
 .badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 </style>
- <div>
- <div class="card">
+ <div class="card ckc">
   <div style="display:flex;gap:16px;align-items:center">
    <div class="ring" id="ring"></div>
    <div><h3 style="font-size:clamp(21px,5vw,25px)" id="closeT">Plățile lunii</h3><div class="sm" id="closeS"></div></div>
@@ -205,8 +217,6 @@ body.dark .badge{color:#f1b277}
  <div class="card" id="nextCard">
   <div class="ch"><div><h3>Următorul venit</h3><div class="sm" id="nxS"></div></div><span class="badge" id="nxBadge">Recurent</span></div>
   <div id="nxBody"></div>
- </div>
- </div>
  </div>
 </section>
 
@@ -287,6 +297,7 @@ body.dark .badge{color:#f1b277}
  <div class="mgrid" id="mems"></div>
  <div class="card">
   <h3 style="font-size:21px;margin-bottom:12px">Membrii familiei</h3>
+  <label class="sm" for="meSel" style="display:block;margin-bottom:6px">Eu sunt (pe acest cont)</label><select class="inp sel" id="meSel"></select>
   <form id="setForm" style="display:flex;gap:10px"><input class="inp" style="margin:0" id="sMem" type="text" aria-label="Membri, separați prin virgulă"><button class="bd" type="submit">Salvează</button></form>
   <p class="sm" style="margin:12px 0 0">Separă numele prin virgulă. Așa apar la „Cine” și în filtre.</p>
  </div>
@@ -372,6 +383,64 @@ body.dark .badge{color:#f1b277}
 </style>
 <div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">Anulează</button></div>
 
+<style>
+/* desktop, ca in Coffra */
+.dsk{display:none!important}
+.rail,.side{display:none}
+.hero h2{font-size:44px;letter-spacing:-.03em}
+.hero p{margin:10px 0 0;color:var(--mut);font-size:17px;max-width:720px}.hero p b{color:var(--ink);font-weight:500}
+.heroB{display:flex;gap:10px;align-items:center;flex:none}.heroB button{white-space:nowrap}
+.heroB button{display:inline-flex;align-items:center;gap:10px}
+.bd.gr{background:var(--g)}
+.cfh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.cfh h3{font-size:22px}
+.seg2{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg2 button{height:36px;padding:0 14px;border-radius:10px;color:var(--mut);font-size:15px;transition:background .25s,color .25s}
+.seg2 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+@media(min-width:1100px){
+ .dsk{display:revert!important}.mob,.nav,.top .logo,.top h1{display:none!important}
+ body{padding-left:356px}
+ .rail{display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;left:0;top:0;bottom:0;width:88px;padding:18px 0;z-index:35}
+ .rail .logo{margin-bottom:14px;width:52px;height:52px}
+ .rail a,.rail button{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--mut);position:relative;transition:background .3s,color .3s}
+ .rail a:hover,.rail button:hover{background:var(--card2);color:var(--ink)}
+ .rail a[aria-current=page]{background:var(--g);color:#fff}
+ .rail svg{width:24px;height:24px}
+ .rail .dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--o2)}
+ .rail .sp{margin-top:auto}
+ .side{display:flex;flex-direction:column;gap:2px;position:fixed;left:88px;top:12px;bottom:12px;width:256px;padding:18px 14px;border-radius:24px;background:color-mix(in srgb,var(--card2) 70%,transparent);border:1px solid var(--line);z-index:34}
+ .sh{padding:4px 8px 18px}.sh h2{font-size:24px}
+ .sl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:8px 10px;font-weight:500}
+ .si{display:flex;align-items:center;gap:12px;height:46px;padding:0 10px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:16px;width:100%;text-align:left;transition:background .2s}
+ .si:hover{background:var(--card)}.si svg{width:18px;height:18px;color:var(--mut);flex:none}
+ .si b{margin-left:auto;font-weight:500;font-size:15px}
+ .sfoot{margin-top:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;color:var(--ink);text-decoration:none}
+ .sfoot .r{display:flex;justify-content:space-between;font-size:15px}.sfoot b{font-weight:500}
+ .segbar{display:flex;gap:4px;margin:10px 0 8px}.segbar i{flex:1;height:5px;border-radius:3px;background:var(--line)}.segbar i.on{background:var(--g)}
+ .top{background:transparent;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:18px 32px 6px;position:static}
+ .crumb{align-items:center;gap:10px;color:var(--mut);font-size:16px;flex:1}.crumb.dsk{display:flex!important}.crumb b{color:var(--ink);font-weight:500}
+ .sfield{align-items:center;gap:10px;height:52px;width:min(420px,32vw);border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);padding:0 14px}.sfield.dsk{display:flex!important}
+ .sfield svg{width:20px;height:20px;color:var(--mut)}.sfield input{flex:1;border:0;background:none;font-size:16px;outline:none}
+ .sfield kbd{font:13px Outfit;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+ .nb{height:52px;border-radius:16px;background:var(--g);color:#fff;padding:0 20px;font-size:17px;align-items:center;gap:8px;box-shadow:var(--sh)}.nb.dsk{display:inline-flex!important}
+ .wrap{max-width:1500px;margin:0;padding:8px 32px 60px}
+ #v-home:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:start}
+ #v-home .card{margin:0}
+ .hero{grid-column:1/-1;display:flex!important;justify-content:space-between;align-items:flex-end;gap:20px;margin:6px 0 8px}
+ .cf{grid-column:span 4}.cashc{grid-column:span 2;align-self:stretch}.tiles{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+ .ckc{grid-column:span 3}#nextCard{grid-column:span 3}
+ .mcard{display:grid;grid-template-columns:200px 1fr;align-items:center;gap:20px}
+ .mhead{flex-direction:column;align-items:flex-start;gap:12px;justify-self:start}
+ .acc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tile{min-height:150px}
+ .top{position:sticky;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.mhead h2{font-size:24px}
+ .mg{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.mg>div{grid-column:auto!important}
+ .big{font-size:30px}
+ #chart{height:360px}
+ .mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #toast{bottom:28px}
+}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -443,7 +512,7 @@ async function processInbox(){if(proc)return;proc=true;try{
    status=dup?'ignored':'done'}
   await sb.from('inbox').update({status}).eq('id',r.id).eq('status','new');
  }}finally{proc=false}if(view==='familie')inboxLog()}
-async function inboxLog(){const{data}=await sb.from('inbox').select('id,created_at,member,app,title,text,status').order('id',{ascending:false}).limit(15);
+async function inboxLog(){const{data}=await sb.from('inbox').select('id,created_at,member,app,title,text,status').order('id',{ascending:false}).limit(15);$('nInb').textContent=data?data.filter(r=>r.status==='ignored').length?data.filter(r=>r.status==='ignored').length+' ignorate':data.length:'–';
  $('inboxLog').innerHTML=data?.length?data.map(r=>{const d=new Date(r.created_at);return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${esc(r.title||r.app||'Notificare')}</b><span class="pill ${r.status==='done'?'ok':'warn'}">${r.status==='done'?'adăugată':r.status==='new'?'nouă':'ignorată'}</span></div><div class="sm">${esc(r.text||'')}</div><div class="sm">${esc(r.member||'')} · ${esc(r.app||'')} · ${d.getDate()} ${MS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}</div></div>`}).join(''):'<div class="empty">Încă nicio notificare. După ce configurezi MacroDroid, plățile apar aici.</div>'}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function status(t){$('status').textContent=t||''}
@@ -462,6 +531,7 @@ function postRec(rid,r,day){const id=`r_${rid}_${thisMk}`;if(S.tx[id]&&!S.tx[id]
 /* nav */
 const VIEWS=[['home','prezentare','Prezentare','home'],['bani','bani','Bani','coins'],['conturi','conturi','Conturi','wallet'],['familie','familie','Familie','fam']];
 const NI={home:P.home,coins:'<ellipse cx="10" cy="6" rx="6" ry="2.5"/><path d="M4 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M4 10v4c0 1.4 2.7 2.5 6 2.5M14 13.5c0-1.4 2.7-2.5 6-2.5M14 13.5v4c0 1.4 2.7 2.5 6 2.5s0-9 0-9"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M6 6l9-3 2 3"/>',fam:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2.2 5 5"/>'};
+$('rail').innerHTML=`<div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M17.5 7.5A7 7 0 1 0 17.5 16.5"/><path d="M9 12h9"/></svg></div>`+VIEWS.map(([k,h,t,i])=>`<a href="#${h}" data-v="${k}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NI[i]}</svg><i class="dot" hidden></i></a>`).join('')+`<button class="sp" id="railTheme" title="Temă" aria-label="Schimbă tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>`;
 $('nav').innerHTML=VIEWS.map(([k,h,t,i])=>`<a href="#${h}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NI[i]}</svg>${t}</a>`).join('');
 let view='home';
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -485,8 +555,9 @@ function route(){const h=location.hash.slice(1);let v0=VIEWS[0];if(['tranzactii'
 function doRoute(){const h=location.hash.slice(1);let v=VIEWS[0];
  if(['tranzactii','bugete','recurente'].includes(h)){v=VIEWS[1];tab=h==='tranzactii'?'tx':h}else v=VIEWS.find(x=>x[1]===h)||VIEWS[0];
  view=v[0];for(const[k]of VIEWS)$('v-'+k).hidden=k!==view;
- document.querySelectorAll('#nav a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));slide($('nav'));
+ document.querySelectorAll('#nav a,#rail a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));slide($('nav'));
  $('vTitle').textContent=view==='bani'?({tx:'Tranzacții',bugete:'Bugete',recurente:'Recurente'})[tab]:v[2];
+ $('crumbV').textContent=$('vTitle').textContent;$('sTitle').textContent=v[2];$('sSub').textContent={home:'Familia dintr-o privire',bani:'Tranzacții, bugete, plăți fixe',conturi:'Solduri și evoluție',familie:'Cine a adus, cine a cheltuit'}[view];
  render(true);scrollTo(0,0)}
 addEventListener('hashchange',route);
 const go=t=>{const[v,tb]=t.split('/');if(tb){tab=tb==='recurente'||tb==='bugete'?tb:'tx';location.hash=tb==='bugete'?'bugete':tb==='recurente'?'recurente':'bani'}else location.hash=v;};
@@ -521,7 +592,7 @@ function home(animate){
 /* chart */
 let shown=null,anim=0,lastKey='';
 function target(){
- const n=innerWidth<640?6:12,ks=[];const[ty,tm]=thisMk.split('-').map(Number);let ey=cur.y,em=cur.m+Math.floor(n/3);if(ey*12+em>ty*12+tm){ey=ty;em=tm}if(ey*12+em<cur.y*12+cur.m){ey=cur.y;em=cur.m}for(let i=n-1;i>=0;i--)ks.push(mk(ey,em-i));
+ const n=rangeN||(innerWidth<640?6:12),ks=[];const[ty,tm]=thisMk.split('-').map(Number);let ey=cur.y,em=cur.m+Math.floor(n/3);if(ey*12+em>ty*12+tm){ey=ty;em=tm}if(ey*12+em<cur.y*12+cur.m){ey=cur.y;em=cur.m}for(let i=n-1;i>=0;i--)ks.push(mk(ey,em-i));
  const mem=st().members;
  const inc=ks.map(k=>{const s=sums(k);return mem.map(m=>s.byM[m]||0)}),out=ks.map(k=>sums(k).o);
  return{ks,mem,inc,out,net:ks.map((k,j)=>inc[j].reduce((a,b)=>a+b,0)-out[j])};
@@ -556,7 +627,8 @@ function draw(D){
  D.ks.forEach((k,j)=>s+=`<rect data-k="${k}" x="${x(j)-cw/2}" y="0" width="${cw}" height="${H}" fill="transparent" style="cursor:pointer"/>`);
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
-const ro=new ResizeObserver(()=>{if(view!=='home')return;const n=innerWidth<640?6:12;if(shown&&shown.ks.length!==n)chart(false);else if(shown)draw(shown)});ro.observe($('chart'));
+let rangeN=0;
+const ro=new ResizeObserver(()=>{if(view!=='home')return;const n=rangeN||(innerWidth<640?6:12);if(shown&&shown.ks.length!==n)chart(false);else if(shown)draw(shown)});ro.observe($('chart'));
 
 /* cash on hand */
 function cash(){
@@ -660,7 +732,7 @@ function accView(){
  const A=Object.entries(S.acc).sort((a,b)=>(+b[1].balance)-(+a[1].balance));
  $('accFull').innerHTML=A.length?`<div class="sum num"><span>Total <b>${lei(A.reduce((s,[,a])=>s+(+a.balance||0),0))}</b></span></div>`+A.map(([id,a],i)=>`<button class="row" data-id="${esc(id)}"><span class="ico" style="background:${AC[i%AC.length]};border-color:transparent"></span><span class="t"><b>${esc(a.name)}</b><span>${esc(a.bank||'')}${a.updated?' · actualizat '+(+a.updated.slice(8))+' '+MS[+a.updated.slice(5,7)-1]:''}</span></span><span class="a num">${lei2(a.balance)}</span></button>`).join(''):`<div class="empty">Niciun cont încă.</div>`;
 }
-function famView(){inboxLog();
+function famView(){inboxLog();{const w=(st().who||{})[meEmail]||'';$('meSel').innerHTML='<option value="">—</option>'+st().members.map(m=>`<option${m===w?' selected':''}>${esc(m)}</option>`).join('')}
  const rows=inMonth(curMk(),''),tot=rows.filter(([,t])=>t.type!=='in').reduce((a,[,t])=>a+(+t.amount),0)||1;
  $('famSub').textContent=`${ML[cur.m-1]} ${cur.y}: cine a adus și cine a cheltuit.`;
  $('mems').innerHTML=st().members.map(n=>{let i=0,o=0,c=0;for(const[,t]of rows)if(t.member===n){c++;t.type==='in'?i+=+t.amount:o+=+t.amount}const col=mColor(n);
@@ -669,8 +741,27 @@ function famView(){inboxLog();
 }
 
 function selects(){const m=st().members;fillSel($('fCat'),CAT[type]);fillSel($('fMem'),m);fillSel($('rCat'),CAT[$('rType').value]);fillSel($('rMem'),m);fillSel($('flMem'),m,null,'Toată familia')}
+let meEmail='';
+function sidebar(){
+ const rv=live('').filter(([,t])=>t.review).length;
+ const R=Object.entries(S.rec).filter(([,r])=>r.type!=='in'&&!(r.from&&r.from>thisMk));
+ const paid=R.filter(([id])=>{const t=S.tx[`r_${id}_${thisMk}`];return t&&!t.skipped}).length;
+ const B=st().budgets||{},cs={};for(const[,t]of inMonth(thisMk,''))if(t.type==='out')cs[t.cat]=(cs[t.cat]||0)+(+t.amount);
+ const over=Object.keys(B).filter(c=>(cs[c]||0)>+B[c]).length;
+ const d7=new Date(now);d7.setDate(d7.getDate()-7);const old=Object.values(S.acc).filter(a=>(a.updated||'')<ymd(d7)).length;
+ $('nRev').textContent=rv;$('nRem').textContent=R.length-paid;$('nOver').textContent=over;$('nOld').textContent=old;
+ $('sfT').textContent='Plățile din '+ML[now.getMonth()].toLowerCase();$('sfN').textContent=`${paid}/${R.length}`;
+ $('sfBar').innerHTML=R.map((x,i)=>`<i class="${i<paid?'on':''}"></i>`).join('')||'<i></i>';
+ $('sfS').textContent=R.length?(R.length-paid?`Urmează: ${R.find(([id])=>!(S.tx[`r_${id}_${thisMk}`]&&!S.tx[`r_${id}_${thisMk}`].skipped))[1].name}`:'Toate plătite'):'Adaugă plățile fixe';
+ const dots={bani:rv>0||over>0,conturi:old>0};document.querySelectorAll('#rail a').forEach(a=>{const d=a.querySelector('.dot');if(d)d.hidden=!dots[a.dataset.v]});
+ const h=now.getHours(),name=(st().who||{})[meEmail]||'';
+ $('greet').textContent=(h<12?'Bună dimineața':h<18?'Bună ziua':'Bună seara')+(name?', '+name:'');
+ const A=Object.values(S.acc),tot=A.reduce((x,a)=>x+(+a.balance||0),0),m=sums(thisMk,''),net=m.i-m.o,dn=DN[now.getDay()];
+ $('greetS').innerHTML=`${dn[0].toUpperCase()+dn.slice(1)}, ${now.getDate()} ${MS[now.getMonth()]}`+(A.length?` · <b>${lei(tot)}</b> în ${A.length} ${A.length===1?'cont':'conturi'}`:'')+` · ${ML[now.getMonth()]} e pe ${net>=0?'plus':'minus'} cu <b>${lei(Math.abs(net))}</b> până acum`+(rv?`, cu ${rv} ${rv===1?'tranzacție':'tranzacții'} de verificat.`:'.');
+ document.querySelectorAll('#rng button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===(rangeN||(innerWidth<640?6:12))));
+}
 function render(animate){
- selects();
+ selects();sidebar();
  if(view==='home')home(animate);if(view==='bani')bani();if(view==='conturi')accView();if(view==='familie')famView();
  autoPost();
 }
@@ -753,6 +844,13 @@ $('toastUndo').onclick=()=>{undo&&undo();$('toast').hidden=true};
 addEventListener('claude:export',e=>e.detail.setRows('#list',inMonth(curMk(),'').map(([,t])=>({Data:t.date,Tip:t.type==='in'?'Intrare':'Ieșire',Sumă:t.amount,Categorie:t.cat,Cine:t.member,Notă:t.note||''}))));
 
 /* boot */
+$('siRev').onclick=()=>{typeF='rev';tab='tx';location.hash='bani';if(view==='bani')bani()};
+$('newBtn').onclick=()=>$('addBtn').click();
+$('railTheme').onclick=()=>$('themeBtn').click();
+$('rng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rangeN=+b.dataset.n;sidebar();chart(true)});
+$('topQ').addEventListener('input',()=>{$('q').value=$('topQ').value;typeF='';if(view!=='bani'||tab!=='tx'){tab='tx';location.hash='bani'}else txView()});
+addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('topQ').focus()}});
+$('meSel').onchange=()=>{if(!meEmail)return;saveSettings({...st(),who:{...(st().who||{}),[meEmail]:$('meSel').value}})};
 $('revTile').onclick=()=>{typeF='rev';tab='tx';location.hash='bani'};
 let started=false;
 async function load(){
@@ -764,14 +862,14 @@ function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
  if(t==='settings'){if(p.new?.data)S.settings=p.new.data}else if(p.eventType==='DELETE'){delete S[t][p.old.id]}else if(p.new?.id)S[t][p.new.id]=p.new.data;
  render(false)}).subscribe()}
-function start(){if(started)return;started=true;$('login').classList.remove('on');$('login').setAttribute('aria-hidden','true');load();subscribe()}
+function start(sess){if(started)return;started=true;meEmail=sess?.user?.email||'';$('login').classList.remove('on');$('login').setAttribute('aria-hidden','true');load();subscribe()}
 document.addEventListener('visibilitychange',()=>{if(started&&document.visibilityState==='visible')load()});
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});if(error){$('lErr').textContent='Email sau parolă greșită.';return}start()});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});if(error){$('lErr').textContent='Email sau parolă greșită.';return}const{data:d2}=await sb.auth.getSession();start(d2.session)});
 $('logOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('resize',()=>{slide($('nav'));slide($('memChips'))});
 route();
-sb.auth.getSession().then(({data})=>{if(data.session)start();else{status('');$('login').classList.add('on');$('login').setAttribute('aria-hidden','false')}});
+sb.auth.getSession().then(({data})=>{if(data.session)start(data.session);else{status('');$('login').classList.add('on');$('login').setAttribute('aria-hidden','false')}});
 }
 </script>
 </body>
