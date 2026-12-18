@@ -362,6 +362,7 @@ body.dark .badge{color:#f1b277}
    <div><label for="rType">Tip</label><select class="inp sel" id="rType"><option value="out">Ieșire</option><option value="in">Intrare</option></select></div>
    <div><label for="rCat">Categorie</label><select class="inp sel" id="rCat"></select></div>
    <div class="full"><label for="rMem">Cine</label><select class="inp sel" id="rMem"></select></div>
+   <label class="full" style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" id="rBill" style="width:22px;height:22px">Apare doar când vine factura (pe mail sau în aplicație)</label>
   </div>
   <div class="sa"><button type="button" class="del" id="rDel" hidden>Șterge</button><button type="button" class="bw" id="rCancel">Renunță</button><button class="bd" type="submit">Salvează</button></div>
  </form>
@@ -509,14 +510,15 @@ async function processInbox(){if(proc)return;proc=true;try{
  const{data,error}=await sb.from('inbox').select('*').eq('status','new').order('id').limit(50);if(error||!data)return;
  for(const r of data){
   const nt=norm((r.app||'')+' '+(r.title||'')+' '+(r.text||''));
-  const BILLS=[[/e-?bloc|intretinere|lista de plata/,/intretinere/],[/orange/,/orange/],[/gaze naturale|\bgaz\b|engie|e\.?on|distrigaz|premier energy/,/gaz/],[/\benel\b|\bppc\b|electrica|hidroelectrica|energie electrica|energia electrica|curent electric|\bcez\b/,/curent|electric/],[/digi|rcs|vodafone|telekom/,/digi|vodafone|telekom|internet|abonament/]];
+  const BILLS=[[/e-?bloc|intretinere|lista de plata/,/intretinere/,'Întreținere apartament','Locuință'],[/orange/,/orange/,'Abonament Orange','Utilități'],[/gaze naturale|\bgaz\b|engie|e\.?on|distrigaz|premier energy/,/gaz/,'Gaze naturale','Utilități'],[/\benel\b|\bppc\b|electrica|hidroelectrica|energie electrica|energia electrica|curent electric|\bcez\b/,/curent|electric/,'Curent electric','Utilități'],[/digi|rcs|vodafone|telekom/,/digi|vodafone|telekom|internet/,'Internet / TV','Utilități']];
   const bill=BILLS.find(([k])=>k.test(nt));
   const isBill=bill&&(/e-?bloc|orange|factur|de plata|scaden|emis|lista/.test(nt))&&!/(plata|platit|achitat).{0,40}(efectuat|confirmat|inregistrat|cu succes)/.test(nt)&&!/(bt pay|home.?bank|wallet)/.test(norm(r.app));
   if(isBill){
    const all=(r.title||'')+' \n '+(r.text||'');const NUM='(\\d{1,3}(?:[.\\s\u00a0]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
    const m=all.match(new RegExp('total[^0-9]{0,40}'+NUM+'\\s*(?:RON|LEI)','i'))||all.match(new RegExp(NUM+'\\s*(?:RON|LEI)\\b','i'));
    const rid=Object.keys(S.rec).find(k=>bill[1].test(norm(S.rec[k].name)));let st2='ignored';
-   if(m&&rid){const v=Math.round(toNum(m[1])*100)/100,mk=ymd(new Date(Date.parse(r.created_at)||Date.now())).slice(0,7),rr=S.rec[rid];
+   let rid2=rid;if(m&&!rid2){rid2='bill_'+norm(bill[2]).replace(/[^a-z]+/g,'_');await put('rec',rid2,{name:bill[2],amount:0,day:new Date(Date.parse(r.created_at)||Date.now()).getDate(),type:'out',cat:bill[3],member:'Comun',onlyBill:true})}
+   if(m&&rid2){const rid=rid2;const v=Math.round(toNum(m[1])*100)/100,mk=ymd(new Date(Date.parse(r.created_at)||Date.now())).slice(0,7),rr=S.rec[rid];
     await put('rec',rid,{...rr,due:{...(rr.due||{}),[mk]:v}});toast(`${rr.name} pe ${ML[+mk.slice(5)-1].toLowerCase()}: ${lei(v)} (din notificare)`);st2='done'}
    await sb.from('inbox').update({status:st2}).eq('id',r.id).eq('status','new');continue}
   const p=parseNote(r);let status='ignored';
@@ -680,8 +682,9 @@ function tiles(){
  const sa=a.i?(a.i-a.o)/a.i:0,sb=b.i?(b.i-b.o)/b.i:0,dp=Math.round((sa-sb)*100);
  $('tSavS').innerHTML=b.i&&a.i?`<span class="pill ${dp>=0?'ok':'bad'}">${dp>=0?'↑':'↓'} ${Math.abs(dp)} pp</span><span>din intrări</span>`:'<span>din intrări, luna asta</span>';
 }
+const waitBill=(r,k=thisMk)=>r.onlyBill&&r.due?.[k]==null;
 function checks(){
- const R=Object.entries(S.rec).filter(([,r])=>r.type!=='in'&&!(r.from&&r.from>thisMk)).sort((a,b)=>recDay(a[1],thisMk)-recDay(b[1],thisMk));
+ const R=Object.entries(S.rec).filter(([,r])=>r.type!=='in'&&!(r.from&&r.from>thisMk)&&!waitBill(r)).sort((a,b)=>recDay(a[1],thisMk)-recDay(b[1],thisMk));
  const done=R.filter(([id])=>{const t=S.tx[`r_${id}_${thisMk}`];return t&&!t.skipped}).length,tot=R.length;
  const r=33,c=2*Math.PI*r;
  $('ring').innerHTML=`<svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--card2)" stroke-width="7"/><circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${tot?c*done/tot:0} ${c}"/></svg><span class="num">${done}/${tot}</span>`;
@@ -741,7 +744,7 @@ function recView(){
  const R=Object.entries(S.rec).sort((a,b)=>(+a[1].day)-(+b[1].day));
  const o=R.filter(([,x])=>x.type!=='in').reduce((s,[,x])=>s+(+x.amount),0),i=R.filter(([,x])=>x.type==='in').reduce((s,[,x])=>s+(+x.amount),0);
  $('recSum').innerHTML=`<span>Ieșiri fixe <b>${lei(o)}</b></span><span>Intrări fixe <b class="gi">${lei(i)}</b></span><span>Rămân <b>${lei(i-o)}</b></span>`;
- $('recs').innerHTML=R.length?R.map(([id,x])=>`<button class="row" data-id="${esc(id)}"><span class="ico${x.type==='in'?' in':''}">${svgI(CI[x.cat])}</span><span class="t"><b>${esc(x.name)}</b><span>ziua ${+x.day} · ${esc(x.cat)} · ${esc(x.member)}</span>${(()=>{if(x.from&&x.from>thisMk)return `<span class="cat in">Pornește din ${MS[+x.from.slice(5)-1]} ${x.from.slice(0,4)}</span>`;const t=S.tx[`r_${id}_${thisMk}`],ok=t&&!t.skipped;return `<span class="cat${ok?'':' in'}" data-pay="${esc(id)}">${ok?'✓ Achitat '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Bifează ca achitat'}</span>`})()}</span><span class="a num${x.type==='in'?' in':''}">${x.type==='in'?'+':'−'}${lei2(x.amount)}</span></button>`).join(''):`<div class="empty">Adaugă rate, chirie, abonamente și facturi fixe. Le bifezi în fiecare lună când le achiți.</div>`;
+ $('recs').innerHTML=R.length?R.map(([id,x])=>`<button class="row" data-id="${esc(id)}"><span class="ico${x.type==='in'?' in':''}">${svgI(CI[x.cat])}</span><span class="t"><b>${esc(x.name)}</b><span>ziua ${+x.day} · ${esc(x.cat)} · ${esc(x.member)}</span>${(()=>{if(waitBill(x))return `<span class="cat in">Așteaptă factura pe mail</span>`;if(x.from&&x.from>thisMk)return `<span class="cat in">Pornește din ${MS[+x.from.slice(5)-1]} ${x.from.slice(0,4)}</span>`;const t=S.tx[`r_${id}_${thisMk}`],ok=t&&!t.skipped;return `<span class="cat${ok?'':' in'}" data-pay="${esc(id)}">${ok?'✓ Achitat '+(+t.date.slice(8))+' '+MS[+t.date.slice(5,7)-1]:'Bifează ca achitat'}</span>`})()}</span><span class="a num${x.type==='in'?' in':''}">${x.type==='in'?'+':'−'}${lei2(x.amount)}</span></button>`).join(''):`<div class="empty">Adaugă rate, chirie, abonamente și facturi fixe. Le bifezi în fiecare lună când le achiți.</div>`;
 }
 function accView(){
  const A=Object.entries(S.acc).sort((a,b)=>(+b[1].balance)-(+a[1].balance));
@@ -759,7 +762,7 @@ function selects(){const m=st().members;fillSel($('fCat'),CAT[type]);fillSel($('
 let meEmail='';
 function sidebar(){
  const rv=live('').filter(([,t])=>t.review).length;
- const R=Object.entries(S.rec).filter(([,r])=>r.type!=='in'&&!(r.from&&r.from>thisMk));
+ const R=Object.entries(S.rec).filter(([,r])=>r.type!=='in'&&!(r.from&&r.from>thisMk)&&!(r.onlyBill&&r.due?.[thisMk]==null));
  const paid=R.filter(([id])=>{const t=S.tx[`r_${id}_${thisMk}`];return t&&!t.skipped}).length;
  const B=st().budgets||{},cs={};for(const[,t]of inMonth(thisMk,''))if(t.type==='out')cs[t.cat]=(cs[t.cat]||0)+(+t.amount);
  const over=Object.keys(B).filter(c=>(cs[c]||0)>+B[c]).length;
@@ -816,10 +819,10 @@ $('addRec').onclick=newRec;$('rCancel').onclick=()=>closeSheet('recSheet');
 $('rType').onchange=()=>fillSel($('rCat'),CAT[$('rType').value]);
 $('recForm').addEventListener('submit',e=>{e.preventDefault();
  const amt=parseFloat(String($('rAmt').value).replace(',','.'));if(!(amt>0))return;const id=editRec||uid();
- put('rec',id,{name:$('rName').value.trim(),amount:Math.round(amt*100)/100,day:Math.min(31,Math.max(1,+$('rDay').value||1)),type:$('rType').value,cat:$('rCat').value,member:$('rMem').value,from:S.rec[id]?.from||thisMk});
+ put('rec',id,{name:$('rName').value.trim(),amount:Math.round(amt*100)/100,day:Math.min(31,Math.max(1,+$('rDay').value||1)),type:$('rType').value,cat:$('rCat').value,member:$('rMem').value,from:S.rec[id]?.from||thisMk,onlyBill:$('rBill').checked,...(S.rec[id]?.due?{due:S.rec[id].due}:{})});
  closeSheet('recSheet');$('recForm').reset();editRec=null;toast('Plată recurentă salvată')});
 $('recs').addEventListener('click',e=>{const p=e.target.closest('[data-pay]');if(p){e.stopPropagation();return payRec(p.dataset.pay)}const r=e.target.closest('.row');if(!r)return;const id=r.dataset.id,x=S.rec[id];editRec=id;
- $('rName').value=x.name;$('rAmt').value=x.amount;$('rDay').value=x.day;$('rType').value=x.type;fillSel($('rCat'),CAT[x.type],x.cat);$('rMem').value=x.member;
+ $('rName').value=x.name;$('rAmt').value=x.amount;$('rDay').value=x.day;$('rType').value=x.type;fillSel($('rCat'),CAT[x.type],x.cat);$('rMem').value=x.member;$('rBill').checked=!!x.onlyBill;
  $('recTitle').textContent='Modifică plata recurentă';$('rDel').hidden=false;openSheet('recSheet')});
 $('rDel').onclick=()=>{const id=editRec,x=S.rec[id];if(!x)return;const c={...x};del('rec',id);closeSheet('recSheet');editRec=null;toast('Recurentă ștearsă',()=>put('rec',id,c))};
 
@@ -880,11 +883,15 @@ async function load(){
 /* plati fixe din Buget.xlsx, adaugate o singura data */
 const XLS=[["xls01", "Rata apartament", 1550, "Locuință"], ["xls02", "Întreținere apartament", 740, "Locuință"], ["xls03", "Gaze naturale", 200, "Utilități"], ["xls13", "Curent electric", 200, "Utilități"], ["xls04", "Abonament Orange", 570, "Utilități"], ["xls05", "Abonament STB / Metrorex", 100, "Transport"], ["xls06", "Rata ING", 750, "Credite și carduri"], ["xls07", "Card cumpărături BT", 1600, "Credite și carduri"], ["xls08", "Netflix, PlayStation etc.", 220, "Abonamente"], ["xls09", "Creșă", 418, "Copii"], ["xls10", "Îngrijire Iustin", 400, "Copii"], ["xls11", "Pilonul III pensie", 150, "Economii"], ["xls12", "Asigurare Iustin", 220, "Economii"]];
 let xlsDone=false;
+async function billMode(){const im=st().imported||{};if(im.bill1)return;
+ for(const[id,r]of Object.entries(S.rec))if(r.type!=='in'&&/intretinere|orange|gaz|curent/.test(norm(r.name))&&!r.onlyBill){
+  const amt=/intretinere/.test(norm(r.name))?390:+r.amount;await put('rec',id,{...r,onlyBill:true,due:{...(r.due||{}),[thisMk]:r.due?.[thisMk]??amt}})}
+ await saveSettings({...st(),imported:{...(st().imported||{}),bill1:true}})}
 async function splitUtil(){const im=st().imported||{};if(im.util2)return;const u=S.rec.xls03;
  if(u&&/utilitat/.test(norm(u.name))){await put('rec','xls03',{...u,name:'Gaze naturale',amount:Math.round(u.amount/2)});
   if(!S.rec.xls13)await put('rec','xls13',{name:'Curent electric',amount:Math.round(u.amount/2),day:u.day||1,type:'out',cat:'Utilități',member:'Comun'})}
- await saveSettings({...st(),imported:{...(st().imported||{}),util2:true}})}
-async function importXls(){const im=st().imported||{};if(xlsDone||im.xls2){if(!im.util2){xlsDone=true;splitUtil()}return}xlsDone=true;let n=0;
+ await saveSettings({...st(),imported:{...(st().imported||{}),util2:true}});await billMode()}
+async function importXls(){const im=st().imported||{};if(xlsDone||im.xls2){xlsDone=true;if(!im.util2)splitUtil();else if(!im.bill1)billMode();return}xlsDone=true;let n=0;
  for(const[id,name,amount,cat]of XLS){const r=S.rec[id];
   if(!r&&!im.xls){await put('rec',id,{name,amount,day:1,type:'out',cat,member:'Comun'});n++}
   else if(r&&r.from==='2027-01'){const{from,...rest}=r;await put('rec',id,rest);n++}}
