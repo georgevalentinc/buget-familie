@@ -497,9 +497,9 @@ function parseNote(r){
  const NUM='(\\d{1,3}(?:[.\\s\u00a0]\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
  const m=all.match(new RegExp(NUM+'\\s*(?:RON|LEI)\\b','i'))||all.match(new RegExp('\\b(?:RON|LEI)\\s*'+NUM,'i'));
  if(!m)return null;const amount=Math.abs(toNum(m[1]));if(!(amount>0))return null;
- if(/(respins|refuzat|esuat|declined|insuficient|anulat)/.test(n))return null;
+ if(/(respins|refuzat|esuat|declined|insuficient|anulat|3d ?secure|\bcod\b|\botp\b|parola|autentificare|nu comunicati|confirmare tranzactie)/.test(n))return null;
  const type=/(incasare|ai primit|primit|creditat|alimentare|transfer primit|rambursare|refund|salariu)/.test(n)&&!/(plata|platit|cumparare|achizitie)/.test(n)?'in':'out';
- let mer=(text.match(/(?:^|\s)(?:la|catre|către|at|to|comerciant:?|beneficiar:?)\s+([^,;\n]+?)(?=\s+(?:cu|in|în|pe|din|suma|valoare|a fost|card)\b|[,;\n]|\s*$)/i)||[])[1];
+ let mer=(text.match(/(?:^|\s)(?:la|catre|către|at|to|comerciant:?|beneficiar:?)\s+([^,;\n]+?)(?=\s+(?:cu|in|în|pe|din|suma|valoare|a fost|card|sold|disponibil)\b|\.\s|[,;\n]|\.?\s*$)/i)||[])[1];
  if(!mer&&title&&!/(plat|tranzact|card|bt pay|home.?bank|banca|wallet|debit|credit|cont|notific)/.test(norm(title)))mer=title;
  mer=(mer||'').replace(/\d+([.,]\d+)?\s*(ron|lei)/ig,'').replace(/\s+/g,' ').trim().slice(0,40);
  const cat=type==='in'?(catFor(all)&&CAT.in.includes(catFor(all))?catFor(all):'Alte venituri'):catFor(mer+' '+all);
