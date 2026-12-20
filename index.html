@@ -311,6 +311,7 @@ svg.i{width:18px;height:18px;flex:none}
  <div class="ph anim"><div><h1>Setări</h1><p>Ce a venit de pe telefoane și contul tău.</p></div></div>
  <div class="hgrid">
   <div class="card anim"><div class="ct"><div><h3>SMS-uri și notificări primite</h3><div class="sm">Ultimele 15. „Ignorată” = n-a fost recunoscută ca plată sau factură.</div></div></div><div id="inboxLog"></div></div>
+  <div class="card anim" id="phoneCard" hidden><h3 style="font-size:16px;margin-bottom:4px">Telefonul acesta</h3><div class="sm" id="phoneSt" style="margin-bottom:10px"></div><button class="bw" id="phoneSet" style="width:100%;justify-content:center">Setări telefon</button></div>
   <div class="card anim"><h3 style="font-size:16px;margin-bottom:10px">Cont</h3><button class="bw" id="logOut" style="width:100%;justify-content:center">Ieși din cont</button></div>
  </div>
 </section>
@@ -474,7 +475,7 @@ async function processInbox(){if(proc)return;proc=true;try{
   await sb.from('inbox').update({status}).eq('id',r.id).eq('status','new');
  }}finally{proc=false}if(view==='setari')inboxLog()}
 async function inboxLog(){const{data}=await sb.from('inbox').select('id,created_at,member,app,title,text,status').order('id',{ascending:false}).limit(15);
- $('inboxLog').innerHTML=data?.length?data.map(r=>{const d=new Date(r.created_at);return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${esc(r.title||r.app||'Notificare')}</b><span class="pill ${r.status==='done'?'ok':'warn'}">${r.status==='done'?'adăugată':r.status==='new'?'nouă':'ignorată'}</span></div><div class="sm">${esc(r.text||'')}</div><div class="sm">${esc(r.member||'')} · ${esc(r.app||'')} · ${d.getDate()} ${MS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}</div></div>`}).join(''):'<div class="empty">Încă nicio notificare. După ce configurezi MacroDroid, plățile apar aici.</div>'}
+ $('inboxLog').innerHTML=data?.length?data.map(r=>{const d=new Date(r.created_at);return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-weight:500">${esc(r.title||r.app||'Notificare')}</b><span class="pill ${r.status==='done'?'ok':'warn'}">${r.status==='done'?'adăugată':r.status==='new'?'nouă':'ignorată'}</span></div><div class="sm">${esc(r.text||'')}</div><div class="sm">${esc(r.member||'')} · ${esc(r.app||'')} · ${d.getDate()} ${MS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}</div></div>`}).join(''):'<div class="empty">Încă nicio notificare. Plățile cu cardul apar aici imediat ce vin SMS-urile.</div>'}
 
 /* ---------- miscare ---------- */
 function countTo(el,v,f=lei){const from=el._v??0;el._v=v;if(RM||from===v){el.textContent=f(v);return}const t0=performance.now();cancelAnimationFrame(el._a);
@@ -705,6 +706,8 @@ function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'
 function start(sess){if(started)return;started=true;meEmail=sess?.user?.email||'';$('login').classList.remove('on');load();subscribe()}
 document.addEventListener('visibilitychange',()=>{if(started&&document.visibilityState==='visible')load()});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});if(error){$('lErr').textContent='Email sau parolă greșită.';return}const{data:d2}=await sb.auth.getSession();start(d2.session)});
+function phoneCard(){const A=window.BugetApp;if(!A)return;$('phoneCard').hidden=false;const st=A.status();$('phoneSt').textContent=st;$('phoneSt').style.color=A.ok()?'var(--g)':'var(--o2)'}
+window.onBugetApp=phoneCard;if(window.BugetApp){phoneCard();$('phoneSet').onclick=()=>BugetApp.openSetup()}
 $('logOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 route();

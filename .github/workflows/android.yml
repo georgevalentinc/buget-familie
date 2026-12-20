@@ -34,7 +34,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android
-          name: Buget Plati (aplicatia de telefon)
+          name: Buget (aplicatia de telefon)
           body: Descarca BugetPlati.apk pe telefon si instaleaza-l.
           files: BugetPlati.apk
           make_latest: true
