@@ -26,6 +26,8 @@ public class PlatiListener extends NotificationListenerService {
     private static final Pattern BANK_WORDS = Pattern.compile("tranz|plat[aăi]|card|sum[aă]|comerciant|debit|credit|sold|disponibil|[iî]ncasare|transfer|achizi", Pattern.CASE_INSENSITIVE);
     private static final Pattern BILL_WORDS = Pattern.compile("engie|e\\.?on|ppc|enel|electrica|hidroelectrica|orange|e-?bloc|[iî]ntre[tț]inere|factur", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern BANK_APPS = Pattern.compile("home.?bank|\\bING\\b|BT Pay|Banca Transilvania|Revolut|Raiffeisen|\\bBCR\\b|\\bCEC\\b", Pattern.CASE_INSENSITIVE);
+
     // ultimele mesaje trimise, ca sa nu trimitem de doua ori aceeasi notificare actualizata
     private final Map<String, Long> recent = new LinkedHashMap<>();
 
@@ -64,7 +66,10 @@ public class PlatiListener extends NotificationListenerService {
 
         String p = pkg.toLowerCase();
         boolean sms = p.contains("messaging") || p.contains("mms") || p.contains("sms") || p.equals("com.android.messaging");
-        boolean bank = p.contains("btrl") || p.contains("bancatransilvania") || p.startsWith("ro.ing") || p.contains(".ing.");
+        String label = appLabel(pkg);
+        boolean bank = p.contains("btrl") || p.contains("bancatransilvania") || p.startsWith("ro.ing") || p.contains(".ing.")
+                || p.contains("revolut")
+                || BANK_APPS.matcher(label).find();
         boolean mail = p.equals("com.google.android.gm") || p.contains("mail") || p.contains("outlook");
 
         if (sms) {
@@ -85,7 +90,7 @@ public class PlatiListener extends NotificationListenerService {
             if (recent.containsKey(key)) return;
             recent.put(key, now);
         }
-        Sender.send(this, appLabel(pkg), title, body);
+        Sender.send(this, label, title, body);
     }
 
     private String appLabel(String pkg) {

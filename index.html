@@ -219,6 +219,8 @@ svg.i{width:18px;height:18px;flex:none}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .enter .anim{animation:up .55s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:80;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--g);box-shadow:0 2px 10px #0002;transform:translate(-50%,-50px);opacity:0;transition:transform .25s var(--ease),opacity .2s;pointer-events:none}
+#ptr.spin svg{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -703,11 +705,19 @@ function subscribe(){sb.channel('fam').on('postgres_changes',{event:'*',schema:'
  if(t==='inbox'){if(p.eventType==='INSERT')processInbox();return}
  if(t==='settings'){if(p.new?.data)S.settings=p.new.data}else if(p.eventType==='DELETE'){delete S[t]?.[p.old.id]}else if(p.new?.id&&S[t])S[t][p.new.id]=p.new.data;
  render()}).subscribe()}
+let lastRef=0;async function refresh(){if(!started)return;lastRef=Date.now();try{await sb.removeAllChannels()}catch(e){}subscribe();await load();if(view==='setari')inboxLog()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastRef>15000)refresh()});
+(()=>{const ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>';document.body.appendChild(ptr);
+ let y0=null,dy=0,busy=false;const top=()=>(document.scrollingElement||document.documentElement).scrollTop<=0;
+ addEventListener('touchstart',e=>{y0=!busy&&top()&&!document.querySelector('.scrim.on')?e.touches[0].clientY:null;dy=0},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>0&&!top()){y0=null;dy=0}const d=Math.min(dy*.5,80);ptr.style.transform=`translate(-50%,${d-50}px) rotate(${d*4}deg)`;ptr.style.opacity=Math.min(1,d/50)},{passive:true});
+ addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(dy*.5>=60){busy=true;ptr.classList.add('spin');ptr.style.transform='translate(-50%,20px)';await refresh();busy=false;ptr.classList.remove('spin')}ptr.style.transform='translate(-50%,-50px)';ptr.style.opacity=0});
+})();
 function start(sess){if(started)return;started=true;meEmail=sess?.user?.email||'';$('login').classList.remove('on');load();subscribe()}
 document.addEventListener('visibilitychange',()=>{if(started&&document.visibilityState==='visible')load()});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});if(error){$('lErr').textContent='Email sau parolă greșită.';return}const{data:d2}=await sb.auth.getSession();start(d2.session)});
 function phoneCard(){const A=window.BugetApp;if(!A)return;$('phoneCard').hidden=false;const st=A.status();$('phoneSt').textContent=st;$('phoneSt').style.color=A.ok()?'var(--g)':'var(--o2)'}
-window.onBugetApp=phoneCard;if(window.BugetApp){phoneCard();$('phoneSet').onclick=()=>BugetApp.openSetup()}
+window.onBugetApp=()=>{phoneCard();if(Date.now()-lastRef>15000)refresh()};if(window.BugetApp){phoneCard();$('phoneSet').onclick=()=>BugetApp.openSetup()}
 $('logOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 route();
