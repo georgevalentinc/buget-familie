@@ -28,6 +28,8 @@ public class PlatiListener extends NotificationListenerService {
 
     private static final Pattern BANK_APPS = Pattern.compile("home.?bank|\\bING\\b|BT Pay|Banca Transilvania|Revolut|Raiffeisen|\\bBCR\\b|\\bCEC\\b", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern SECRET_WORDS = Pattern.compile("\\bcod\\b|\\botp\\b|parol|3d ?secure|autentific|confirm[aă] (plata|tranzac)", Pattern.CASE_INSENSITIVE);
+
     // ultimele mesaje trimise, ca sa nu trimitem de doua ori aceeasi notificare actualizata
     private final Map<String, Long> recent = new LinkedHashMap<>();
 
@@ -72,6 +74,7 @@ public class PlatiListener extends NotificationListenerService {
                 || BANK_APPS.matcher(label).find();
         boolean mail = p.equals("com.google.android.gm") || p.contains("mail") || p.contains("outlook");
 
+        if (SECRET_WORDS.matcher(all).find()) return; // coduri, parole, 3D Secure: nu pleaca nicaieri
         boolean money = MONEY.matcher(all).find();
         boolean wallet = p.contains("walletnfcrel") || p.contains("spay");
         if (sms) {
