@@ -72,13 +72,18 @@ public class PlatiListener extends NotificationListenerService {
                 || BANK_APPS.matcher(label).find();
         boolean mail = p.equals("com.google.android.gm") || p.contains("mail") || p.contains("outlook");
 
+        boolean money = MONEY.matcher(all).find();
+        boolean wallet = p.contains("walletnfcrel") || p.contains("spay");
         if (sms) {
-            if (!MONEY.matcher(all).find() || !BANK_WORDS.matcher(all).find()) return;
+            if (!money || !BANK_WORDS.matcher(all).find()) return;
         } else if (bank) {
-            if (!MONEY.matcher(all).find()) return;
+            // de la banca trimitem tot; aplicatia de buget ignora ce nu e plata
         } else if (mail) {
             if (!BILL_WORDS.matcher(all).find()) return;
+        } else if (money && !wallet && BANK_WORDS.matcher(all).find()) {
+            // alta aplicatie care pare bancara
         } else {
+            if (money) Sender.log(this, "neluat: " + label + " (" + pkg + ")");
             return;
         }
 
